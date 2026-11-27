@@ -28,7 +28,6 @@ import {
 import { CircularGauge } from '../components/CircularGauge';
 import { QuickSendCvWidget } from '../components/QuickSendCvWidget';
 import { INDUSTRIES_LIST } from '../data/industries';
-import { JOB_OPENINGS } from '../data/jobs';
 import {
   NATIONWIDE_PILLARS,
   PROCESS_VARIATION_NOTE,
@@ -44,6 +43,8 @@ import {
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
+import { useJobOpenings } from '../hooks/useJobOpenings';
+import { saveEmployerMandate } from '../lib/ldrBackend';
 
 const HERO_SLIDES = [
   {
@@ -97,6 +98,8 @@ export function HomePage() {
   const [empHeadcount, setEmpHeadcount] = useState('');
   const [empError, setEmpError] = useState('');
   const [empWaLink, setEmpWaLink] = useState('');
+  const [empSavedNote, setEmpSavedNote] = useState('');
+  const { jobs } = useJobOpenings();
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -108,6 +111,7 @@ export function HomePage() {
   function handleEmployerSubmit(e: FormEvent) {
     e.preventDefault();
     setEmpError('');
+    setEmpSavedNote('');
 
     if (!isNonBlank(empCompany, 2)) {
       setEmpError('Please enter your company or organization name.');
@@ -126,20 +130,28 @@ export function HomePage() {
       return;
     }
 
-    const url = buildEmployerWhatsAppUrl({
+    const mandateInput = {
       companyName: empCompany.trim(),
       contactName: empName.trim(),
       phone: empPhone.trim(),
       city: empCity.trim(),
       sector: empSector || undefined,
       headcount: empHeadcount.trim() || undefined,
-    });
+    };
+
+    const url = buildEmployerWhatsAppUrl(mandateInput);
     setEmpWaLink(url);
     window.open(url, '_blank', 'noopener,noreferrer');
+
+    void saveEmployerMandate(mandateInput).then((res) => {
+      if (res.saved) {
+        setEmpSavedNote('Mandate also saved to LDR Employer Portal.');
+      }
+    });
   }
 
   const currentHero = HERO_SLIDES[activeSlide];
-  const featuredJobs = JOB_OPENINGS.slice(0, 6);
+  const featuredJobs = jobs.slice(0, 6);
 
   return (
     <>
@@ -470,6 +482,7 @@ export function HomePage() {
                       }}
                     >
                       Employer inquiry ready!{' '}
+                      {empSavedNote && <span style={{ color: '#25D366' }}>{empSavedNote} </span>}
                       <a
                         href={empWaLink}
                         target="_blank"

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, FileUp, MessageCircle, PhoneCall, Send } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 import { INDUSTRIES_LIST } from '../data/industries';
 import {
   SITE_CONFIG,
@@ -8,6 +9,7 @@ import {
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
+import { saveCandidateApplication } from '../lib/ldrBackend';
 
 interface QuickSendCvWidgetProps {
   defaultRole?: string;
@@ -17,6 +19,7 @@ interface QuickSendCvWidgetProps {
   heading?: string;
   subheading?: string;
   compact?: boolean;
+  onSubmitted?: () => void;
 }
 
 export function QuickSendCvWidget({
@@ -27,18 +30,22 @@ export function QuickSendCvWidget({
   heading = 'Send Your CV Directly on WhatsApp',
   subheading = 'Fill your quick profile details below (or tap instant redirect) to open WhatsApp with LDR Fleet Management and attach your PDF/DOCX CV.',
   compact = false,
+  onSubmitted,
 }: QuickSendCvWidgetProps) {
   const uid = useId();
+  const { user, profile } = useAuth();
   const [candidateName, setCandidateName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState(defaultCity);
   const [industry, setIndustry] = useState(defaultIndustry);
   const [role, setRole] = useState(defaultRole);
   const [experience, setExperience] = useState('');
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeFileName, setResumeFileName] = useState('');
   const [fileError, setFileError] = useState('');
   const [formError, setFormError] = useState('');
   const [redirectUrl, setRedirectUrl] = useState('');
+  const [syncMessage, setSyncMessage] = useState('');
 
   useEffect(() => {
     setCity(defaultCity);
@@ -46,12 +53,21 @@ export function QuickSendCvWidget({
     setRole(defaultRole);
     setRedirectUrl('');
     setFormError('');
+    setSyncMessage('');
   }, [defaultCity, defaultIndustry, defaultRole, jobId]);
+
+  useEffect(() => {
+    if (!profile && !user) return;
+    setCandidateName((prev) => prev || profile?.fullName || user?.displayName || '');
+    setPhone((prev) => prev || profile?.phone || '');
+    setCity((prev) => prev || profile?.city || '');
+  }, [profile, user]);
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     setFileError('');
     if (!file) {
+      setResumeFile(null);
       setResumeFileName('');
       return;
     }
@@ -62,16 +78,19 @@ export function QuickSendCvWidget({
       lower.endsWith('.docx');
     if (!valid) {
       setFileError('Please select a PDF, DOC, or DOCX resume file.');
+      setResumeFile(null);
       setResumeFileName('');
       e.target.value = '';
       return;
     }
+    setResumeFile(file);
     setResumeFileName(file.name);
   }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError('');
+    setSyncMessage('');
 
     if (!isNonBlank(candidateName, 2)) {
       setFormError('Please enter your full name (at least 2 characters).');
@@ -86,7 +105,7 @@ export function QuickSendCvWidget({
       return;
     }
 
-    const url = buildSendCvWhatsAppUrl({
+    const cleanInput = {
       candidateName: candidateName.trim(),
       phone: phone.trim(),
       city: city.trim(),
@@ -95,9 +114,25 @@ export function QuickSendCvWidget({
       experience: experience.trim() || undefined,
       jobId,
       resumeFileName: resumeFileName || undefined,
-    });
+    };
+
+    const url = buildSendCvWhatsAppUrl(cleanInput);
     setRedirectUrl(url);
     window.open(url, '_blank', 'noopener,noreferrer');
+
+    setSyncMessage('Saving record to LDR Portal...');
+    void saveCandidateApplication(cleanInput, resumeFile).then((res) => {
+      if (res.saved) {
+        setSyncMessage(
+          res.resumeUrl
+            ? 'Application & CV file saved to LDR Firebase Portal.'
+            : 'Application details saved to LDR Firebase Portal.',
+        );
+        onSubmitted?.();
+      } else {
+        setSyncMessage('');
+      }
+    });
   }
 
   const instantWaHref = buildSendCvWhatsAppUrl({
@@ -386,6 +421,11 @@ export function QuickSendCvWidget({
               <CheckCircle2 size={16} />
               WhatsApp CV Redirect Ready!
             </div>
+            {syncMessage && (
+              <p style={{ margin: '6px 0 4px', fontSize: 12.5, color: 'var(--gold)', fontWeight: 700 }}>
+                {syncMessage}
+              </p>
+            )}
             <p style={{ margin: '6px 0 8px', fontSize: 13, color: 'var(--text-secondary)' }}>
               If WhatsApp did not open automatically in a new tab, click below and attach your CV file in the chat:
             </p>

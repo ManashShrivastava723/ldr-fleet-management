@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   SITE_CONFIG,
   buildEmployerWhatsAppUrl,
@@ -9,6 +10,7 @@ import {
   hasValidPhoneDigits,
   isNonBlank,
 } from '../src/data/siteConfig.ts';
+import { firebaseConfig } from '../src/lib/firebase.ts';
 import { SERVICES_LIST } from '../src/data/services.ts';
 import { INDUSTRIES_LIST } from '../src/data/industries.ts';
 import {
@@ -132,4 +134,19 @@ test('Input validation helpers reject blank strings and invalid phone digits', (
   assert.equal(hasValidPhoneDigits('12345'), false);
   assert.equal(hasValidPhoneDigits('8955963097'), true);
   assert.equal(hasValidPhoneDigits('+91 89559 63097'), true);
+});
+
+test('Firebase project config and Vercel SPA rewrite config are valid', () => {
+  assert.equal(firebaseConfig.projectId, 'ldr-fleet-b1f90');
+  assert.equal(firebaseConfig.authDomain, 'ldr-fleet-b1f90.firebaseapp.com');
+  assert.equal(firebaseConfig.storageBucket, 'ldr-fleet-b1f90.firebasestorage.app');
+
+  const vercelRaw = fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
+  const vercelCfg = JSON.parse(vercelRaw);
+  assert.equal(vercelCfg.framework, 'vite');
+  assert.equal(vercelCfg.outputDirectory, 'dist');
+  assert.ok(
+    Array.isArray(vercelCfg.rewrites) &&
+      vercelCfg.rewrites.some((r: { destination?: string }) => r.destination === '/index.html'),
+  );
 });

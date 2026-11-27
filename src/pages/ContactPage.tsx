@@ -22,6 +22,7 @@ import {
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
+import { saveContactInquiry } from '../lib/ldrBackend';
 
 export function ContactPage() {
   const [activeTab, setActiveTab] = useState<'candidate' | 'general'>('candidate');
@@ -33,10 +34,12 @@ export function ContactPage() {
   const [inqMessage, setInqMessage] = useState('');
   const [inqError, setInqError] = useState('');
   const [waPreviewUrl, setWaPreviewUrl] = useState('');
+  const [inqSavedNote, setInqSavedNote] = useState('');
 
   function handleGeneralInquiry(e: FormEvent) {
     e.preventDefault();
     setInqError('');
+    setInqSavedNote('');
 
     if (!isNonBlank(inqName, 2)) {
       setInqError('Please enter your name or company name.');
@@ -61,6 +64,17 @@ export function ContactPage() {
     const url = buildWhatsAppUrl(text);
     setWaPreviewUrl(url);
     window.open(url, '_blank', 'noopener,noreferrer');
+
+    void saveContactInquiry({
+      inquiryType: inqType,
+      name: inqName.trim(),
+      phone: inqPhone.trim(),
+      message: inqMessage.trim(),
+    }).then((res) => {
+      if (res.saved) {
+        setInqSavedNote('Inquiry logged in LDR Firebase portal.');
+      }
+    });
   }
 
   const activeOffice =
@@ -341,6 +355,7 @@ export function ContactPage() {
                       }}
                     >
                       Inquiry formatted!{' '}
+                      {inqSavedNote && <span style={{ color: '#25D366' }}>{inqSavedNote} </span>}
                       <a
                         href={waPreviewUrl}
                         target="_blank"

@@ -3,10 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Filter, PhoneCall, Search, X } from 'lucide-react';
 import { SendCvWhatsAppButton } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { JOB_OPENINGS } from '../data/jobs';
 import { SITE_CONFIG } from '../data/siteConfig';
+import { useJobOpenings } from '../hooks/useJobOpenings';
 
 export function OpeningJobsPage() {
+  const { jobs } = useJobOpenings();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') ?? '');
   const [selectedSector, setSelectedSector] = useState(() => searchParams.get('sector') ?? 'All');
@@ -23,18 +24,18 @@ export function OpeningJobsPage() {
   }, [searchParams]);
 
   const sectors = useMemo(
-    () => Array.from(new Set(JOB_OPENINGS.map((j) => j.sectorLabel))),
-    [],
+    () => Array.from(new Set(jobs.map((j) => j.sectorLabel))),
+    [jobs],
   );
 
   const jobTypes = useMemo(
-    () => Array.from(new Set(JOB_OPENINGS.map((j) => j.jobType))),
-    [],
+    () => Array.from(new Set(jobs.map((j) => j.jobType))),
+    [jobs],
   );
 
   const cities = useMemo(
-    () => Array.from(new Set(JOB_OPENINGS.map((j) => j.city))),
-    [],
+    () => Array.from(new Set(jobs.map((j) => j.city))),
+    [jobs],
   );
 
   const toggleType = (type: string) => {
@@ -53,7 +54,7 @@ export function OpeningJobsPage() {
 
   const filteredJobs = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return JOB_OPENINGS.filter((job) => {
+    return jobs.filter((job) => {
       if (selectedSector !== 'All' && job.sectorLabel !== selectedSector) {
         return false;
       }
@@ -70,7 +71,7 @@ export function OpeningJobsPage() {
       }
       return true;
     });
-  }, [searchTerm, selectedSector, selectedTypes, selectedCity]);
+  }, [jobs, searchTerm, selectedSector, selectedTypes, selectedCity]);
 
   return (
     <>
@@ -163,7 +164,7 @@ export function OpeningJobsPage() {
                   value={selectedSector}
                   onChange={(e) => setSelectedSector(e.target.value)}
                 >
-                  <option value="All">All Sectors ({JOB_OPENINGS.length})</option>
+                  <option value="All">All Sectors ({jobs.length})</option>
                   {sectors.map((sec) => (
                     <option key={sec} value={sec}>
                       {sec}
@@ -195,7 +196,7 @@ export function OpeningJobsPage() {
                 <span className="ldr-label">Jobs By Type</span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {jobTypes.map((type) => {
-                    const count = JOB_OPENINGS.filter((j) => j.jobType === type).length;
+                    const count = jobs.filter((j) => j.jobType === type).length;
                     return (
                       <label
                         key={type}
@@ -265,7 +266,7 @@ export function OpeningJobsPage() {
               >
                 <p style={{ marginBottom: 0, fontSize: 15 }}>
                   Showing <strong style={{ color: '#FFFFFF' }}>{filteredJobs.length}</strong> of{' '}
-                  {JOB_OPENINGS.length} representative opportunities
+                  {jobs.length} active opportunities
                 </p>
                 <a
                   href={SITE_CONFIG.primaryCallHref}

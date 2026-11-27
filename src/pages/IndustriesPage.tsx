@@ -7,14 +7,15 @@ import {
 } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { INDUSTRIES_LIST } from '../data/industries';
-import { JOB_OPENINGS } from '../data/jobs';
+import { useJobOpenings } from '../hooks/useJobOpenings';
 
 export function IndustriesPage() {
   const { slug } = useParams<{ slug?: string }>();
+  const { jobs } = useJobOpenings();
   const activeIndustry =
     INDUSTRIES_LIST.find((ind) => ind.slug === slug) ?? INDUSTRIES_LIST[0];
 
-  const matchingJobs = JOB_OPENINGS.filter(
+  const matchingJobs = jobs.filter(
     (job) => job.industrySlug === activeIndustry.slug,
   );
 

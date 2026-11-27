@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // User profiles (Employee / Employer portal accounts)
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Live job openings: publicly readable; authenticated employers manage their own posts
+    match /jobs/{jobId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.employerUid == request.auth.uid;
+      allow update, delete: if request.auth != null
+                            && resource.data.employerUid == request.auth.uid;
+    }
+
+    // Candidate CV applications (public or signed-in submit; owner can view status)
+    match /candidateApplications/{appId} {
+      allow create: if true;
+      allow read: if request.auth != null
+                  && (resource.data.userId == request.auth.uid
+                      || resource.data.userEmail == request.auth.token.email);
+    }
+
+    // Employer workforce mandates (public or signed-in submit; owner can view status)
+    match /employerMandates/{mandateId} {
+      allow create: if true;
+      allow read: if request.auth != null
+                  && (resource.data.userId == request.auth.uid
+                      || resource.data.userEmail == request.auth.token.email);
+    }
+
+    // General contact inquiries
+    match /contactInquiries/{inquiryId} {
+      allow create: if true;
+    }
+  }
+}

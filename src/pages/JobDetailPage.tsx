@@ -13,12 +13,29 @@ import {
 } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { QuickSendCvWidget } from '../components/QuickSendCvWidget';
-import { JOB_OPENINGS } from '../data/jobs';
 import { SITE_CONFIG } from '../data/siteConfig';
+import { useJobOpenings } from '../hooks/useJobOpenings';
 
 export function JobDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const job = JOB_OPENINGS.find((item) => item.slug === slug);
+  const { jobs, loading } = useJobOpenings();
+  const job = jobs.find((item) => item.slug === slug);
+
+  if (!job && loading) {
+    return (
+      <>
+        <PageBreadcrumb
+          title="Loading Opening..."
+          trail={[{ label: 'Opening Jobs', to: '/opening-jobs' }, { label: 'Loading' }]}
+        />
+        <section className="ldr-section">
+          <div className="ldr-container" style={{ textAlign: 'center', maxWidth: 640 }}>
+            <p>Loading opening details...</p>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   if (!job) {
     return (
@@ -44,7 +61,7 @@ export function JobDetailPage() {
     );
   }
 
-  const relatedJobs = JOB_OPENINGS.filter(
+  const relatedJobs = jobs.filter(
     (other) =>
       other.id !== job.id &&
       (other.industrySlug === job.industrySlug || other.state === job.state),
