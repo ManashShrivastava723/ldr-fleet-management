@@ -416,12 +416,7 @@ export function ContactPage() {
             <iframe
               title={activeOffice.title}
               src={activeOffice.mapEmbedUrl}
-              style={{
-                width: '100%',
-                height: 380,
-                border: 0,
-                borderRadius: 12,
-              }}
+              className="ldr-map-frame"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />

@@ -166,7 +166,7 @@ export function PolicyPage({ slug }: PolicyPageProps) {
                   gap: 12,
                 }}
               >
-                <SendCvWhatsAppButton compact={true} label="Send CV on WhatsApp" />
+                <SendCvWhatsAppButton compact={true} label="Send CV to WhatsApp" />
                 <CallNowButton compact={true} />
               </div>
             </article>

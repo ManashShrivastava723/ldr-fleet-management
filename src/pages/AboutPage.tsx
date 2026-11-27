@@ -40,7 +40,7 @@ export function AboutPage() {
                 job opportunities, subject to official recruitment requirements.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 22 }}>
-                <SendCvWhatsAppButton label="Send CV on WhatsApp" />
+                <SendCvWhatsAppButton label="Send CV to WhatsApp" />
                 <CallNowButton />
               </div>
             </div>

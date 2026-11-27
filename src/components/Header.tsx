@@ -55,7 +55,7 @@ export function Header() {
   return (
     <>
       <div className="ldr-top-bar">
-        <div className="ldr-container ldr-top-bar-inner">
+        <div className="ldr-fluid-container ldr-top-bar-inner">
           <div className="ldr-top-left">
             <span className="ldr-top-badge">Pan-India Recruitment</span>
             <span>{SITE_CONFIG.subtitleStrip}</span>
@@ -72,14 +72,14 @@ export function Header() {
               className="ldr-top-cta-tab"
             >
               <Send size={14} />
-              <span>Send CV on WhatsApp</span>
+              <span>Send CV to WhatsApp</span>
             </a>
           </div>
         </div>
       </div>
 
       <header className="ldr-navbar">
-        <div className="ldr-container ldr-navbar-inner">
+        <div className="ldr-fluid-container ldr-navbar-inner">
           <BrandLogo size="sm" showText={true} />
 
           <nav ref={navRef} className="ldr-nav-desktop" aria-label="Main Navigation">
@@ -222,7 +222,7 @@ export function Header() {
               target="_blank"
               rel="noopener noreferrer"
               className="ldr-pill-btn variant-whatsapp is-compact"
-              title="Send CV on WhatsApp"
+              title="Send CV to WhatsApp"
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <MessageCircle size={14} />
@@ -308,7 +308,7 @@ export function Header() {
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                   <Send size={15} />
-                  <span>Send CV on WhatsApp</span>
+                  <span>Send CV to WhatsApp</span>
                 </span>
                 <span className="ldr-pill-circle">
                   <MessageCircle size={16} />

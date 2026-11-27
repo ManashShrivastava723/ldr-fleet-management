@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  FileText,
   Lock,
   LogOut,
   MessageCircle,
@@ -349,21 +348,9 @@ export function EmployeeLoginPage() {
                                   ? new Date(appItem.createdAtMs).toLocaleString()
                                   : 'Recently submitted'}
                               </span>
-                              {appItem.resumeFileName && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#25D366' }}>
-                                  <FileText size={13} />
-                                  {appItem.resumeUrl ? (
-                                    <a
-                                      href={appItem.resumeUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      style={{ textDecoration: 'underline', color: '#25D366' }}
-                                    >
-                                      {appItem.resumeFileName}
-                                    </a>
-                                  ) : (
-                                    <span>{appItem.resumeFileName}</span>
-                                  )}
+                              {appItem.experience && (
+                                <span style={{ color: 'var(--text-secondary)' }}>
+                                  Exp: {appItem.experience}
                                 </span>
                               )}
                             </div>
@@ -707,10 +694,10 @@ export function EmployeeLoginPage() {
               <QuickSendCvWidget
                 heading={
                   user
-                    ? 'Submit New CV Application (Syncs to Portal & WhatsApp)'
-                    : 'Not Registered Yet? Send Your CV on WhatsApp'
+                    ? 'Submit New CV Details (Portal & WhatsApp)'
+                    : 'Not Registered Yet? Send CV to WhatsApp'
                 }
-                subheading="Share your resume and details directly — your submission saves to our portal and opens WhatsApp for immediate coordinator screening."
+                subheading="Fill in your quick details and tap Send CV to WhatsApp — WhatsApp opens immediately so you can attach and send your CV directly there."
                 onSubmitted={() => {
                   if (user) void loadApplications();
                 }}

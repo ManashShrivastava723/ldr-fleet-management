@@ -21,9 +21,8 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { JOB_OPENINGS, type JobOpening } from '../data/jobs';
-import { auth, db, storage } from './firebase';
+import { auth, db } from './firebase';
 
 export type PortalRole = 'employee' | 'employer';
 
@@ -49,8 +48,6 @@ export interface CandidateApplicationRecord {
   role: string;
   experience: string;
   jobId: string;
-  resumeFileName: string;
-  resumeUrl?: string;
   status: string;
   createdAtMs: number;
 }
@@ -79,7 +76,6 @@ export interface LiveJobOpening extends JobOpening {
 export interface SaveResult {
   saved: boolean;
   id?: string;
-  resumeUrl?: string;
   warning?: string;
 }
 
@@ -210,49 +206,16 @@ export async function logoutPortalUser(): Promise<void> {
   await signOut(auth);
 }
 
-async function tryUploadResume(
-  file: File,
-  uid: string | null,
-): Promise<string | undefined> {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const path = `cvs/${uid ?? 'guest'}/${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, path);
-
-  const uploadTask = (async () => {
-    await uploadBytes(storageRef, file);
-    return await getDownloadURL(storageRef);
-  })();
-
-  const timeout = new Promise<undefined>((resolve) =>
-    window.setTimeout(() => resolve(undefined), 5500),
-  );
-
-  try {
-    return await Promise.race([uploadTask, timeout]);
-  } catch {
-    return undefined;
-  }
-}
-
-export async function saveCandidateApplication(
-  input: {
-    candidateName: string;
-    phone: string;
-    city: string;
-    industry?: string;
-    role?: string;
-    experience?: string;
-    jobId?: string;
-    resumeFileName?: string;
-  },
-  resumeFile?: File | null,
-): Promise<SaveResult> {
+export async function saveCandidateApplication(input: {
+  candidateName: string;
+  phone: string;
+  city: string;
+  industry?: string;
+  role?: string;
+  experience?: string;
+  jobId?: string;
+}): Promise<SaveResult> {
   const currentUser = auth.currentUser;
-  let resumeUrl: string | undefined;
-
-  if (resumeFile) {
-    resumeUrl = await tryUploadResume(resumeFile, currentUser?.uid ?? null);
-  }
 
   try {
     const docRef = await addDoc(collection(db, 'candidateApplications'), {
@@ -265,14 +228,12 @@ export async function saveCandidateApplication(
       role: input.role?.trim() || 'General Opening',
       experience: input.experience?.trim() || 'Not specified',
       jobId: input.jobId?.trim() || 'DIRECT-CV',
-      resumeFileName: input.resumeFileName?.trim() || '',
-      resumeUrl: resumeUrl ?? null,
-      status: 'Submitted via WhatsApp',
+      status: 'Redirected to WhatsApp to Send CV',
       source: 'web-quick-cv',
       createdAtMs: Date.now(),
       createdAt: serverTimestamp(),
     });
-    return { saved: true, id: docRef.id, resumeUrl };
+    return { saved: true, id: docRef.id };
   } catch (err) {
     return { saved: false, warning: mapFirebaseError(err) };
   }
@@ -299,8 +260,6 @@ export async function fetchMyCandidateApplications(
       role: String(data.role ?? 'General Opening'),
       experience: String(data.experience ?? ''),
       jobId: String(data.jobId ?? 'DIRECT-CV'),
-      resumeFileName: String(data.resumeFileName ?? ''),
-      resumeUrl: data.resumeUrl ? String(data.resumeUrl) : undefined,
       status: String(data.status ?? 'Submitted'),
       createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
     };

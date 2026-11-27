@@ -248,7 +248,7 @@ export function OpeningJobsPage() {
                 <p style={{ fontSize: 13.5, marginBottom: 4 }}>
                   Want recruiters to match your profile automatically?
                 </p>
-                <SendCvWhatsAppButton compact={true} label="Send CV on WhatsApp" />
+                <SendCvWhatsAppButton compact={true} label="Send CV to WhatsApp" />
               </div>
             </aside>
 
@@ -294,7 +294,7 @@ export function OpeningJobsPage() {
                         <X size={16} />
                       </span>
                     </button>
-                    <SendCvWhatsAppButton label="Send CV on WhatsApp" />
+                    <SendCvWhatsAppButton label="Send CV to WhatsApp" />
                   </div>
                 </div>
               ) : (
@@ -361,7 +361,7 @@ export function OpeningJobsPage() {
                           </span>
                           <SendCvWhatsAppButton
                             compact={true}
-                            label="Send CV on WhatsApp"
+                            label="Send CV to WhatsApp"
                             cvContext={{
                               role: job.title,
                               city: job.city,

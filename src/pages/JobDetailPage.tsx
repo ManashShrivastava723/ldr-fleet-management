@@ -53,7 +53,7 @@ export function JobDetailPage() {
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
               <PillRouteButton to="/opening-jobs" label="View All Openings" />
-              <SendCvWhatsAppButton label="Send CV on WhatsApp" />
+              <SendCvWhatsAppButton label="Send CV to WhatsApp" />
             </div>
           </div>
         </section>
@@ -137,7 +137,7 @@ export function JobDetailPage() {
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
                   <SendCvWhatsAppButton
-                    label="Send CV on WhatsApp"
+                    label="Send CV to WhatsApp"
                     cvContext={{
                       role: job.title,
                       city: job.city,
@@ -251,7 +251,7 @@ export function JobDetailPage() {
                           </div>
                           <SendCvWhatsAppButton
                             compact={true}
-                            label="Send CV on WhatsApp"
+                            label="Send CV to WhatsApp"
                             cvContext={{
                               role: rel.title,
                               city: rel.city,

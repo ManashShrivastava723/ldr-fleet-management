@@ -1,7 +1,6 @@
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, FileUp, MessageCircle, PhoneCall, Send } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { CheckCircle2, MessageCircle, PhoneCall, Send } from 'lucide-react';
 import { INDUSTRIES_LIST } from '../data/industries';
 import {
   SITE_CONFIG,
@@ -9,6 +8,7 @@ import {
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
+import { useAuth } from '../hooks/useAuth';
 import { saveCandidateApplication } from '../lib/ldrBackend';
 
 interface QuickSendCvWidgetProps {
@@ -27,8 +27,8 @@ export function QuickSendCvWidget({
   defaultIndustry = '',
   defaultCity = '',
   jobId,
-  heading = 'Send Your CV Directly on WhatsApp',
-  subheading = 'Fill your quick profile details below (or tap instant redirect) to open WhatsApp with LDR Fleet Management and attach your PDF/DOCX CV.',
+  heading = 'Send Your Details & CV to WhatsApp',
+  subheading = 'Fill your quick profile details below and tap "Send CV to WhatsApp" — WhatsApp opens immediately so you can attach and send your CV directly there.',
   compact = false,
   onSubmitted,
 }: QuickSendCvWidgetProps) {
@@ -40,9 +40,6 @@ export function QuickSendCvWidget({
   const [industry, setIndustry] = useState(defaultIndustry);
   const [role, setRole] = useState(defaultRole);
   const [experience, setExperience] = useState('');
-  const [resumeFile, setResumeFile] = useState<File | null>(null);
-  const [resumeFileName, setResumeFileName] = useState('');
-  const [fileError, setFileError] = useState('');
   const [formError, setFormError] = useState('');
   const [redirectUrl, setRedirectUrl] = useState('');
   const [syncMessage, setSyncMessage] = useState('');
@@ -62,30 +59,6 @@ export function QuickSendCvWidget({
     setPhone((prev) => prev || profile?.phone || '');
     setCity((prev) => prev || profile?.city || '');
   }, [profile, user]);
-
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    setFileError('');
-    if (!file) {
-      setResumeFile(null);
-      setResumeFileName('');
-      return;
-    }
-    const lower = file.name.toLowerCase();
-    const valid =
-      lower.endsWith('.pdf') ||
-      lower.endsWith('.doc') ||
-      lower.endsWith('.docx');
-    if (!valid) {
-      setFileError('Please select a PDF, DOC, or DOCX resume file.');
-      setResumeFile(null);
-      setResumeFileName('');
-      e.target.value = '';
-      return;
-    }
-    setResumeFile(file);
-    setResumeFileName(file.name);
-  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -113,20 +86,17 @@ export function QuickSendCvWidget({
       role: role.trim() || undefined,
       experience: experience.trim() || undefined,
       jobId,
-      resumeFileName: resumeFileName || undefined,
     };
 
     const url = buildSendCvWhatsAppUrl(cleanInput);
     setRedirectUrl(url);
     window.open(url, '_blank', 'noopener,noreferrer');
 
-    setSyncMessage('Saving record to LDR Portal...');
-    void saveCandidateApplication(cleanInput, resumeFile).then((res) => {
+    setSyncMessage('Saving details to LDR Portal...');
+    void saveCandidateApplication(cleanInput).then((res) => {
       if (res.saved) {
         setSyncMessage(
-          res.resumeUrl
-            ? 'Application & CV file saved to LDR Firebase Portal.'
-            : 'Application details saved to LDR Firebase Portal.',
+          'Details saved to LDR Portal! Please send your CV file in the opened WhatsApp chat.',
         );
         onSubmitted?.();
       } else {
@@ -290,32 +260,17 @@ export function QuickSendCvWidget({
           </div>
         </div>
 
-        <div>
-          <label
-            className="ldr-label"
-            htmlFor={`${uid}-file`}
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-          >
-            <FileUp size={14} /> Select CV File (PDF / DOC / DOCX — attach in WhatsApp chat)
-          </label>
-          <input
-            id={`${uid}-file`}
-            type="file"
-            accept=".pdf,.doc,.docx"
-            className="ldr-input"
-            onChange={handleFileChange}
-            style={{ padding: '8px 12px', fontSize: 13 }}
-          />
-          {fileError && (
-            <p role="alert" style={{ color: '#FCA5A5', fontSize: 12.5, marginTop: 6, marginBottom: 0 }}>
-              {fileError}
-            </p>
-          )}
-          {resumeFileName && (
-            <p style={{ color: '#25D366', fontSize: 12.5, marginTop: 6, marginBottom: 0 }}>
-              Selected: <strong>{resumeFileName}</strong> — please attach this file after WhatsApp opens.
-            </p>
-          )}
+        <div
+          style={{
+            background: 'rgba(37, 211, 102, 0.08)',
+            border: '1px dashed rgba(37, 211, 102, 0.35)',
+            borderRadius: 10,
+            padding: '10px 12px',
+            fontSize: 13,
+            color: 'var(--text-secondary)',
+          }}
+        >
+          No file upload required here — tap <strong style={{ color: '#25D366' }}>Send CV to WhatsApp</strong> below to send these details and attach your CV directly inside WhatsApp.
         </div>
 
         {formError && (
@@ -350,7 +305,7 @@ export function QuickSendCvWidget({
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <Send size={15} />
-              <span>Send CV on WhatsApp</span>
+              <span>Send CV to WhatsApp</span>
             </span>
             <span className="ldr-pill-circle">
               <MessageCircle size={17} />
@@ -390,7 +345,7 @@ export function QuickSendCvWidget({
               rel="noopener noreferrer"
               style={{ color: '#25D366', fontWeight: 700, textDecoration: 'underline' }}
             >
-              Tap for 1-Click WhatsApp CV Chat
+              1-Click Send CV to WhatsApp
             </a>
           </span>
           <span>
@@ -419,7 +374,7 @@ export function QuickSendCvWidget({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#25D366' }}>
               <CheckCircle2 size={16} />
-              WhatsApp CV Redirect Ready!
+              WhatsApp Chat Ready!
             </div>
             {syncMessage && (
               <p style={{ margin: '6px 0 4px', fontSize: 12.5, color: 'var(--gold)', fontWeight: 700 }}>
@@ -427,7 +382,7 @@ export function QuickSendCvWidget({
               </p>
             )}
             <p style={{ margin: '6px 0 8px', fontSize: 13, color: 'var(--text-secondary)' }}>
-              If WhatsApp did not open automatically in a new tab, click below and attach your CV file in the chat:
+              If WhatsApp did not open automatically in a new tab, tap below and attach your CV directly in the chat:
             </p>
             <a
               href={redirectUrl}
@@ -435,7 +390,7 @@ export function QuickSendCvWidget({
               rel="noopener noreferrer"
               style={{ color: '#25D366', fontWeight: 800, textDecoration: 'underline' }}
             >
-              Open WhatsApp Chat (+91 89559 63097) →
+              Send CV to WhatsApp (+91 89559 63097) →
             </a>
           </div>
         )}

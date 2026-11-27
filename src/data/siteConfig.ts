@@ -106,7 +106,6 @@ export interface SendCvWhatsAppInput {
   industry?: string;
   experience?: string;
   jobId?: string;
-  resumeFileName?: string;
   notes?: string;
 }
 
@@ -143,16 +142,13 @@ export function buildSendCvWhatsAppUrl(input: SendCvWhatsAppInput = {}): string 
   if (input.experience) {
     lines.push(`Total Experience: ${input.experience}`);
   }
-  if (input.resumeFileName) {
-    lines.push(`CV File Ready to Attach: ${input.resumeFileName}`);
-  }
   if (input.notes) {
     lines.push(`Additional Note: ${input.notes}`);
   }
 
   lines.push('');
   lines.push(
-    'I am attaching my PDF/DOCX CV file directly in this WhatsApp chat. Please guide me on next steps.',
+    'I am attaching and sending my CV/Resume directly in this WhatsApp chat. Please guide me on next steps.',
   );
 
   return buildWhatsAppUrl(lines.join('\n'));

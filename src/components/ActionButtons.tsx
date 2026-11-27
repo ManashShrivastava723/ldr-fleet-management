@@ -16,7 +16,7 @@ interface BaseBtnProps {
 }
 
 export function SendCvWhatsAppButton({
-  label = 'Send CV on WhatsApp',
+  label = 'Send CV to WhatsApp',
   compact = false,
   className = '',
   cvContext,

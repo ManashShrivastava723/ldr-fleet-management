@@ -157,7 +157,7 @@ export function IndustriesPage() {
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                   <SendCvWhatsAppButton
-                    label={`Send CV for ${activeIndustry.name}`}
+                    label="Send CV to WhatsApp"
                     cvContext={{ industry: activeIndustry.name }}
                   />
                   <WhatsAppDirectButton
@@ -202,7 +202,7 @@ export function IndustriesPage() {
                         </div>
                         <SendCvWhatsAppButton
                           compact={true}
-                          label="Send CV on WhatsApp"
+                          label="Send CV to WhatsApp"
                           cvContext={{
                             role: job.title,
                             city: job.city,

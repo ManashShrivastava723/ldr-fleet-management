@@ -35,7 +35,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className="ldr-pill-btn variant-whatsapp is-compact"
               >
-                <span>Send CV on WhatsApp</span>
+                <span>Send CV to WhatsApp</span>
                 <span className="ldr-pill-circle">
                   <MessageCircle size={14} />
                 </span>

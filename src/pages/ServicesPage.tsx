@@ -119,7 +119,7 @@ export function ServicesPage() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                     <SendCvWhatsAppButton
                       compact={true}
-                      label="Send CV on WhatsApp"
+                      label="Send CV to WhatsApp"
                       cvContext={{ role: service.title }}
                     />
                     <WhatsAppDirectButton
@@ -134,15 +134,7 @@ export function ServicesPage() {
               ))}
             </div>
 
-            <aside
-              style={{
-                position: 'sticky',
-                top: 96,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 20,
-              }}
-            >
+            <aside className="ldr-sticky-aside">
               <div className="ldr-panel">
                 <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 14 }}>
                   All 8 Solutions

@@ -171,13 +171,18 @@ export function HomePage() {
             <h1 className="ldr-hero-title">{currentHero.title}</h1>
             <p className="ldr-hero-desc">{currentHero.description}</p>
             <div className="ldr-hero-cta-row">
-              <SendCvWhatsAppButton label="Send CV on WhatsApp" />
+              <SendCvWhatsAppButton label="Send CV to WhatsApp" />
               <CallNowButton variant="gold" />
               <PillRouteButton
                 to="/opening-jobs"
                 label="Explore Openings"
                 variant="outline-light"
               />
+            </div>
+            <div className="ldr-hero-highlights">
+              <span className="ldr-hero-highlight-item">14+ Industry Verticals</span>
+              <span className="ldr-hero-highlight-item">Pan-India Hiring Reach</span>
+              <span className="ldr-hero-highlight-item">North Delhi &amp; IMT Manesar Hubs</span>
             </div>
           </div>
         </div>
@@ -258,7 +263,7 @@ export function HomePage() {
           <div className="ldr-section-head is-center">
             <span className="ldr-eyebrow">Direct Action Desks</span>
             <h2 className="ldr-section-title">
-              Send Your CV on WhatsApp or Request Workforce
+              Send Your Details &amp; CV to WhatsApp or Request Workforce
             </h2>
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
@@ -567,7 +572,7 @@ export function HomePage() {
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <PillRouteButton to="/industries" label="Explore All 14 Industries" />
-                <SendCvWhatsAppButton label="Send CV on WhatsApp" />
+                <SendCvWhatsAppButton label="Send CV to WhatsApp" />
                 <CallNowButton />
               </div>
             </div>
@@ -740,7 +745,7 @@ export function HomePage() {
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
               Representative mandates across our partner industries. Tap{' '}
-              <strong style={{ color: '#25D366' }}>Send CV on WhatsApp</strong>{' '}
+              <strong style={{ color: '#25D366' }}>Send CV to WhatsApp</strong>{' '}
               on any role to apply directly.
             </p>
           </div>
@@ -812,7 +817,7 @@ export function HomePage() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     <SendCvWhatsAppButton
                       compact={true}
-                      label="Send CV on WhatsApp"
+                      label="Send CV to WhatsApp"
                       cvContext={{
                         role: job.title,
                         city: job.city,
@@ -854,7 +859,7 @@ export function HomePage() {
             }}
           >
             <PillRouteButton to="/opening-jobs" label="View All Openings" />
-            <SendCvWhatsAppButton label="Can't Find Your Role? Send CV on WhatsApp" />
+            <SendCvWhatsAppButton label="Send CV to WhatsApp" />
           </div>
         </div>
       </section>
@@ -927,7 +932,7 @@ export function HomePage() {
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <PillRouteButton to="/about" label="Read More About Us" />
-                <SendCvWhatsAppButton label="Send CV on WhatsApp" />
+                <SendCvWhatsAppButton label="Send CV to WhatsApp" />
               </div>
             </div>
           </div>
@@ -1107,7 +1112,7 @@ export function HomePage() {
                   label="Employee Login"
                   compact={true}
                 />
-                <SendCvWhatsAppButton label="Send CV on WhatsApp" compact={true} />
+                <SendCvWhatsAppButton label="Send CV to WhatsApp" compact={true} />
               </div>
             </div>
 

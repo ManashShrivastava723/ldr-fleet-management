@@ -34,13 +34,12 @@ test('WhatsApp CV URL builder handles empty and full inputs safely', () => {
     industry: 'Transportation & Logistics',
     experience: '3–6 Years',
     jobId: 'LDR-101',
-    resumeFileName: 'Amit_CV.pdf',
     notes: 'Ready immediately',
   });
   const decoded = decodeURIComponent(fullUrl);
   assert.ok(decoded.includes('Target Position: Fleet Operations Supervisor (Ref: LDR-101)'));
   assert.ok(decoded.includes('Candidate Name: Amit & Co.'));
-  assert.ok(decoded.includes('CV File Ready to Attach: Amit_CV.pdf'));
+  assert.ok(decoded.includes('WhatsApp chat'));
 });
 
 test('Employer & General WhatsApp builders generate valid wa.me links', () => {
