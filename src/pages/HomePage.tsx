@@ -20,7 +20,6 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   UserCheck,
   Users,
   Wrench,
@@ -49,6 +48,8 @@ import {
   buildEmployerMailtoUrl,
   buildEmployerWhatsAppUrl,
   buildGeneralWhatsAppUrl,
+  buildSendCvMailtoUrl,
+  buildSendCvWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
@@ -58,57 +59,32 @@ const HERO_SLIDES = [
   {
     id: 'slide-1',
     image: '/images/hero-office-lounge.jpg',
-    objectPosition: 'center center',
-    badge: 'LDR Fleet Management • Official Office & Reception',
-    caption: 'Registered Head Office Coordination • Burari, North Delhi & IMT Manesar',
-    chip: 'ISO 9001:2015 Certified • GST & MSME Registered • Pan-India Reach',
-    title: 'Connecting Talent with Opportunities Across India',
-    description:
-      'Redefining logistics and workforce solutions — empowering businesses and job seekers with transparent recruitment, skilled manpower, and reliable onboarding.',
+    objectPosition: 'center 42%',
+    alt: 'LDR Fleet Management Official Office and Reception Lounge',
   },
   {
     id: 'slide-2',
     image: '/images/hero-workforce-team.jpg',
-    objectPosition: 'center top',
-    badge: 'Hire Empower | Manage Efficiently | Grow Together',
-    caption: 'Skilled, Semi-Skilled, Fleet Drivers, Technical & Corporate Workforce',
-    chip: 'Private Recruitment • Selected Gov-Sector Job Info • 14+ Industries',
-    title: 'Supporting Businesses with the Right Workforce',
-    description:
-      'From logistics, fleet mobility, and parking management to manufacturing, engineering, IT, and retail — send your CV via WhatsApp or Email, or call +91 93198 73780.',
+    objectPosition: 'center 15%',
+    alt: 'LDR Fleet Management Diverse Workforce Across Fleet, Technical and Corporate Roles',
   },
   {
     id: 'slide-3',
     image: '/images/hero-team-meeting.jpg',
-    objectPosition: 'center center',
-    badge: 'Team Meeting • Plan • Discuss • Grow',
-    caption: 'Structured Candidate Screening, Interview Scheduling & Client Alignment',
-    chip: 'End-to-End Workforce Mobility & Corporate Staffing',
-    title: 'Structured Hiring from Requirement to Joining',
-    description:
-      'Our coordinators align candidate qualifications, trade competencies, and documentation directly with verified employer requirements across India.',
+    objectPosition: 'center 52%',
+    alt: 'LDR Fleet Management Recruitment Team Meeting and Screening Session',
   },
   {
     id: 'slide-4',
     image: '/images/hero-office-entrance.jpg',
-    objectPosition: 'center center',
-    badge: 'Drive • Manage • Grow',
-    caption: 'Compliant Recruitment & Manpower Supply Solutions Since 2021',
-    chip: 'Delhi Dept. of Labour & ISO 9001:2015 Compliant',
-    title: "Let's Build a Stronger Workforce Together",
-    description:
-      'Together, for a connected, skilled and prosperous India — reliable private-sector placements and transparent government-sector vacancy awareness.',
+    objectPosition: 'center 24%',
+    alt: 'LDR Fleet Management Corporate Entrance — Drive, Manage, Grow',
   },
   {
     id: 'slide-5',
     image: '/images/hero-aviation-fleet.jpg',
     objectPosition: 'center center',
-    badge: 'Nationwide Operations & Mobility Reach',
-    caption: 'Connecting Talent & Fleet Operations Across Major Indian Hubs',
-    chip: 'Pan-India Candidate Outreach • Multi-State Coordination',
-    title: 'Pan-India Recruitment & Operations Reach',
-    description:
-      'Delivering dependable workforce mobilization, commercial transport staffing, and operational recruitment across metro and industrial corridors.',
+    alt: 'LDR Fleet Management Pan-India Operations and Aviation Mobility Reach',
   },
 ];
 
@@ -201,120 +177,53 @@ export function HomePage() {
     });
   }
 
-  const currentHero = HERO_SLIDES[activeSlide];
-
   return (
     <>
-      {/* 1. HERO AUTO-SLIDESHOW (CURATED PDF PHOTOS) */}
+      {/* 1A. FULL-WIDTH TOP AUTO-SLIDESHOW HERO (NO BORDER, NO PHOTO COUNTER) */}
       <section
-        className="ldr-hero"
-        aria-label="Featured Recruitment Highlights"
+        className="ldr-hero-slideshow"
+        aria-label="LDR Fleet Management Showcase"
+        aria-roledescription="carousel"
         onMouseEnter={() => setIsHeroPaused(true)}
         onMouseLeave={() => setIsHeroPaused(false)}
       >
-        <div
-          className="ldr-hero-bg"
-          style={{ backgroundImage: `url(${currentHero.image})` }}
-        />
-        <div className="ldr-hero-overlay" />
-
-        <div className="ldr-container">
-          <div className="ldr-hero-grid">
-            <div className="ldr-hero-content">
-              <span className="ldr-hero-chip">
-                <Sparkles size={14} />
-                <span>{currentHero.chip}</span>
-              </span>
-              <h1 className="ldr-hero-title">{currentHero.title}</h1>
-              <p className="ldr-hero-desc">{currentHero.description}</p>
-              <div className="ldr-hero-cta-row">
-                <SendCvWhatsAppButton label="Send CV to WhatsApp" />
-                <SendCvEmailButton label="Send CV via Email" />
-                <CallNowButton variant="gold" />
-                <PillRouteButton
-                  to="/services"
-                  label="Explore Solutions"
-                  variant="outline-light"
-                />
-              </div>
-              <div className="ldr-hero-highlights">
-                <span className="ldr-hero-highlight-item">ISO 9001:2015 Certified</span>
-                <span className="ldr-hero-highlight-item">14+ Industry Verticals</span>
-                <span className="ldr-hero-highlight-item">Pan-India Hiring Reach</span>
-                <span className="ldr-hero-highlight-item">GST &amp; MSME Registered</span>
-              </div>
-            </div>
-
-            <div className="ldr-hero-stage" aria-roledescription="carousel">
-              {HERO_SLIDES.map((slide, idx) => (
-                <figure
-                  key={slide.id}
-                  className={`ldr-hero-slide ${activeSlide === idx ? 'is-active' : ''}`}
-                  aria-hidden={activeSlide !== idx}
-                >
-                  <img
-                    src={slide.image}
-                    alt={`${slide.badge} — ${slide.caption}`}
-                    style={{ objectPosition: slide.objectPosition }}
-                  />
-                  <figcaption className="ldr-hero-slide-caption">
-                    <div>
-                      <span
-                        style={{
-                          display: 'block',
-                          fontSize: 11.5,
-                          fontWeight: 800,
-                          color: 'var(--gold)',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.07em',
-                          marginBottom: 2,
-                        }}
-                      >
-                        {slide.badge}
-                      </span>
-                      <span style={{ fontSize: 13.5, color: '#FFFFFF', fontWeight: 600 }}>
-                        {slide.caption}
-                      </span>
-                    </div>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 800,
-                        color: 'var(--gold)',
-                        background: 'rgba(11, 20, 36, 0.8)',
-                        border: '1px solid var(--gold-border)',
-                        borderRadius: 999,
-                        padding: '3px 10px',
-                        flexShrink: 0,
-                      }}
-                    >
-                      0{idx + 1} / 0{HERO_SLIDES.length}
-                    </span>
-                  </figcaption>
-                </figure>
-              ))}
-
-              <button
-                type="button"
-                className="ldr-hero-nav-btn is-prev"
-                aria-label="Previous Slide"
-                onClick={() =>
-                  setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-                }
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <button
-                type="button"
-                className="ldr-hero-nav-btn is-next"
-                aria-label="Next Slide"
-                onClick={() => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
-              >
-                <ChevronRight size={20} />
-              </button>
-            </div>
+        {HERO_SLIDES.map((slide, idx) => (
+          <div
+            key={slide.id}
+            className={`ldr-hero-banner-slide ${activeSlide === idx ? 'is-active' : ''}`}
+            aria-hidden={activeSlide !== idx}
+          >
+            <div
+              className="ldr-hero-banner-ambient"
+              style={{ backgroundImage: `url(${slide.image})` }}
+            />
+            <img
+              src={slide.image}
+              alt={slide.alt}
+              className="ldr-hero-banner-img"
+              style={{ objectPosition: slide.objectPosition }}
+            />
           </div>
-        </div>
+        ))}
+
+        <button
+          type="button"
+          className="ldr-hero-nav-btn is-prev"
+          aria-label="Previous Slide"
+          onClick={() =>
+            setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+          }
+        >
+          <ChevronLeft size={22} />
+        </button>
+        <button
+          type="button"
+          className="ldr-hero-nav-btn is-next"
+          aria-label="Next Slide"
+          onClick={() => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
+        >
+          <ChevronRight size={22} />
+        </button>
 
         <div className="ldr-hero-controls">
           {HERO_SLIDES.map((s, index) => (
@@ -326,6 +235,81 @@ export function HomePage() {
               onClick={() => setActiveSlide(index)}
             />
           ))}
+        </div>
+      </section>
+
+      {/* 1B. LET'S BUILD A STRONGER WORKFORCE TOGETHER — POWERFUL ACTION BAR */}
+      <section className="ldr-hero-cta-band">
+        <div className="ldr-container">
+          <div className="ldr-hero-cta-inner">
+            <span className="ldr-eyebrow" style={{ marginBottom: 12 }}>
+              ISO 9001:2015 Certified • GST &amp; MSME Registered • Pan-India Reach
+            </span>
+            <h1 className="ldr-hero-cta-title">
+              Let&apos;s Build a Stronger Workforce Together
+            </h1>
+            <p className="ldr-hero-cta-subtitle">
+              {SITE_CONFIG.strongerWorkforceBanner.subtitle}{' '}
+              {SITE_CONFIG.coverSummary} Connect directly via WhatsApp, Email,
+              or Call ({SITE_CONFIG.primaryCallDisplay}).
+            </p>
+
+            <div className="ldr-power-actions">
+              <a
+                href={buildSendCvWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ldr-power-btn is-whatsapp"
+              >
+                <span className="ldr-power-btn-icon">
+                  <MessageCircle size={22} />
+                </span>
+                <span className="ldr-power-btn-text">
+                  <strong>Send CV to WhatsApp</strong>
+                  <span>Instant Chat • {SITE_CONFIG.primaryCallDisplay}</span>
+                </span>
+                <ArrowRight size={18} className="ldr-power-btn-arrow" />
+              </a>
+
+              <a
+                href={buildSendCvMailtoUrl()}
+                className="ldr-power-btn is-email"
+              >
+                <span className="ldr-power-btn-icon">
+                  <Mail size={22} />
+                </span>
+                <span className="ldr-power-btn-text">
+                  <strong>Send CV via Email</strong>
+                  <span>{SITE_CONFIG.email}</span>
+                </span>
+                <ArrowRight size={18} className="ldr-power-btn-arrow" />
+              </a>
+
+              <a
+                href={SITE_CONFIG.primaryCallHref}
+                className="ldr-power-btn is-call"
+              >
+                <span className="ldr-power-btn-icon">
+                  <PhoneCall size={22} />
+                </span>
+                <span className="ldr-power-btn-text">
+                  <strong>Call Now</strong>
+                  <span>{SITE_CONFIG.primaryCallDisplay} • Direct Desk</span>
+                </span>
+                <ArrowRight size={18} className="ldr-power-btn-arrow" />
+              </a>
+            </div>
+
+            <div className="ldr-hero-highlights">
+              <span className="ldr-hero-highlight-item">14+ Industry Verticals</span>
+              <span className="ldr-hero-highlight-item">Private &amp; Bulk Hiring</span>
+              <span className="ldr-hero-highlight-item">Selected Gov-Sector Job Info</span>
+              <Link to="/services" className="ldr-hero-highlight-link">
+                <span>Explore All 8 Solutions</span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1275,7 +1259,7 @@ export function HomePage() {
                   {SITE_CONFIG.strongerWorkforceBanner.subtitle}
                 </span>
                 <h2 style={{ fontSize: 'clamp(22px, 3vw, 30px)', marginBottom: 4 }}>
-                  {SITE_CONFIG.strongerWorkforceBanner.title}
+                  {SITE_CONFIG.motto}
                 </h2>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 15 }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Call Direct:</span>
