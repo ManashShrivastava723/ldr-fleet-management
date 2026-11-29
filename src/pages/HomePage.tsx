@@ -193,10 +193,6 @@ export function HomePage() {
             className={`ldr-hero-banner-slide ${activeSlide === idx ? 'is-active' : ''}`}
             aria-hidden={activeSlide !== idx}
           >
-            <div
-              className="ldr-hero-banner-ambient"
-              style={{ backgroundImage: `url(${slide.image})` }}
-            />
             <img
               src={slide.image}
               alt={slide.alt}
