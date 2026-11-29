@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Briefcase,
   Building2,
   CheckCircle2,
   Eye,
   EyeOff,
   Lock,
   LogOut,
+  Mail,
   MessageCircle,
   PhoneCall,
-  PlusCircle,
   RefreshCw,
   Send,
-  Trash2,
   UserPlus,
 } from 'lucide-react';
 import {
@@ -23,22 +21,19 @@ import {
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { useAuth } from '../hooks/useAuth';
 import { INDUSTRIES_LIST } from '../data/industries';
-import type { JobOpening } from '../data/jobs';
 import {
   SITE_CONFIG,
+  buildEmployerMailtoUrl,
   buildEmployerWhatsAppUrl,
   buildWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
-import { useJobOpenings } from '../hooks/useJobOpenings';
 import {
-  deleteEmployerJob,
   fetchMyEmployerMandates,
   loginPortalUser,
   logoutPortalUser,
   mapFirebaseError,
-  publishEmployerJob,
   registerPortalUser,
   saveEmployerMandate,
   sendPortalPasswordReset,
@@ -47,7 +42,6 @@ import {
 
 export function EmployerLoginPage() {
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
-  const { jobs, refreshJobs } = useJobOpenings();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   // Auth form state
@@ -67,21 +61,7 @@ export function EmployerLoginPage() {
   const [mandates, setMandates] = useState<EmployerMandateRecord[]>([]);
   const [mandatesLoading, setMandatesLoading] = useState(false);
 
-  // Post a Live Job Opening state (for authenticated employers)
-  const [jobTitle, setJobTitle] = useState('');
-  const [jobIndustrySlug, setJobIndustrySlug] = useState(INDUSTRIES_LIST[0].slug);
-  const [jobType, setJobType] = useState<JobOpening['jobType']>('Full Time');
-  const [jobCity, setJobCity] = useState('');
-  const [jobState, setJobState] = useState('');
-  const [jobExp, setJobExp] = useState('1–4 Years');
-  const [jobVacancies, setJobVacancies] = useState('02');
-  const [jobSalary, setJobSalary] = useState('');
-  const [jobSummary, setJobSummary] = useState('');
-  const [jobSaving, setJobSaving] = useState(false);
-  const [jobNotice, setJobNotice] = useState('');
-  const [jobErr, setJobErr] = useState('');
-
-  // Quick Employer Onboarding / Mandate-to-WhatsApp state
+  // Quick Employer Onboarding / Mandate-to-WhatsApp & Email state
   const [orgName, setOrgName] = useState('');
   const [hrName, setHrName] = useState('');
   const [hrPhone, setHrPhone] = useState('');
@@ -90,6 +70,7 @@ export function EmployerLoginPage() {
   const [details, setDetails] = useState('');
   const [onboardError, setOnboardError] = useState('');
   const [empWaHref, setEmpWaHref] = useState('');
+  const [empMailHref, setEmpMailHref] = useState('');
   const [mandateSavedNote, setMandateSavedNote] = useState('');
 
   const loadEmployerData = useCallback(async () => {
@@ -196,74 +177,6 @@ export function EmployerLoginPage() {
     }
   }
 
-  async function handlePostLiveJob(e: FormEvent) {
-    e.preventDefault();
-    setJobErr('');
-    setJobNotice('');
-
-    if (!isNonBlank(jobTitle, 3)) {
-      setJobErr('Please enter a clear job title.');
-      return;
-    }
-    if (!isNonBlank(jobCity, 2)) {
-      setJobErr('Please enter the job location city.');
-      return;
-    }
-    if (!isNonBlank(jobSummary, 8)) {
-      setJobErr('Please write a short job summary (at least 8 characters).');
-      return;
-    }
-
-    const chosenSector =
-      INDUSTRIES_LIST.find((i) => i.slug === jobIndustrySlug) ?? INDUSTRIES_LIST[0];
-
-    setJobSaving(true);
-    try {
-      const created = await publishEmployerJob({
-        title: jobTitle,
-        sectorLabel: chosenSector.name,
-        industrySlug: chosenSector.slug,
-        companyDisplay: profile?.companyName || user?.displayName || 'LDR Fleet Client Mandate',
-        jobType,
-        city: jobCity,
-        state: jobState || 'India',
-        experience: jobExp,
-        vacancies: jobVacancies,
-        salaryRange: jobSalary || 'Competitive / As per industry',
-        eligibilityType: 'Relevant Experience & KYC Verification',
-        shortSummary: jobSummary,
-        overview: jobSummary,
-        responsibilities: [
-          'Execute assigned role duties according to facility and safety standards.',
-          'Coordinate shift reporting and operational checklists with site supervisor.',
-        ],
-        requirements: [
-          `${jobExp} relevant experience in ${chosenSector.name}.`,
-          'Valid ID/KYC documentation and readiness for interview verification.',
-        ],
-      });
-      setJobTitle('');
-      setJobSummary('');
-      setJobSalary('');
-      await refreshJobs();
-      setJobNotice(`Job "${created.title}" (${created.id}) published live to Current Openings!`);
-    } catch (err) {
-      setJobErr(mapFirebaseError(err));
-    } finally {
-      setJobSaving(false);
-    }
-  }
-
-  async function handleDeleteJob(firestoreDocId?: string) {
-    if (!firestoreDocId) return;
-    try {
-      await deleteEmployerJob(firestoreDocId);
-      await refreshJobs();
-    } catch (err) {
-      setJobErr(mapFirebaseError(err));
-    }
-  }
-
   function handleEmployerOnboard(e: FormEvent) {
     e.preventDefault();
     setOnboardError('');
@@ -296,7 +209,9 @@ export function EmployerLoginPage() {
     };
 
     const url = buildEmployerWhatsAppUrl(mandateInput);
+    const mailUrl = buildEmployerMailtoUrl(mandateInput);
     setEmpWaHref(url);
+    setEmpMailHref(mailUrl);
     window.open(url, '_blank', 'noopener,noreferrer');
 
     void saveEmployerMandate(mandateInput).then((res) => {
@@ -311,13 +226,11 @@ export function EmployerLoginPage() {
     `Hello LDR Fleet Management Corporate Desk,\nWe request Employer Portal credentials / shortlist status for: ${user?.email || email || '[Organization / Email]'}`,
   );
 
-  const myPostedJobs = user ? jobs.filter((j) => j.employerUid === user.uid) : [];
-
   return (
     <>
       <PageBreadcrumb
         title="Employer Login"
-        subtitle="Corporate Client & Employer Portal backed by Firebase Authentication & Cloud Firestore for live job publishing and staffing mandates."
+        subtitle="Corporate Client & Employer Portal backed by Firebase Authentication & Cloud Firestore for direct staffing mandates across India."
         trail={[{ label: 'Portals' }, { label: 'Employer Login' }]}
       />
 
@@ -383,7 +296,6 @@ export function EmployerLoginPage() {
                     </div>
                   )}
 
-                  {/* Post a Live Job Opening to Firestore */}
                   <div
                     style={{
                       background: 'rgba(16, 28, 48, 0.68)',
@@ -392,242 +304,23 @@ export function EmployerLoginPage() {
                       padding: 18,
                     }}
                   >
-                    <h3
-                      style={{
-                        fontSize: 18,
-                        color: 'var(--gold)',
-                        marginBottom: 12,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                      }}
-                    >
-                      <PlusCircle size={18} /> Publish a Live Job Opening
+                    <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 8 }}>
+                      Direct Corporate Coordination Desk
                     </h3>
-
-                    <form
-                      onSubmit={(e) => void handlePostLiveJob(e)}
-                      style={{ display: 'flex', flexDirection: 'column', gap: 11 }}
-                    >
-                      <div>
-                        <label className="ldr-label" htmlFor="post-job-title">
-                          Job Title *
-                        </label>
-                        <input
-                          id="post-job-title"
-                          type="text"
-                          required
-                          className="ldr-input"
-                          placeholder="e.g., Fleet Supervisor / CNC Operator"
-                          value={jobTitle}
-                          onChange={(e) => setJobTitle(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="ldr-form-row-2">
-                        <div>
-                          <label className="ldr-label" htmlFor="post-job-sector">
-                            Industry Sector
-                          </label>
-                          <select
-                            id="post-job-sector"
-                            className="ldr-select"
-                            value={jobIndustrySlug}
-                            onChange={(e) => setJobIndustrySlug(e.target.value)}
-                          >
-                            {INDUSTRIES_LIST.map((ind) => (
-                              <option key={ind.slug} value={ind.slug}>
-                                {ind.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="ldr-label" htmlFor="post-job-type">
-                            Employment Type
-                          </label>
-                          <select
-                            id="post-job-type"
-                            className="ldr-select"
-                            value={jobType}
-                            onChange={(e) => setJobType(e.target.value as JobOpening['jobType'])}
-                          >
-                            <option value="Full Time">Full Time</option>
-                            <option value="Shift / Operations">Shift / Operations</option>
-                            <option value="Contract / Project">Contract / Project</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="ldr-form-row-2">
-                        <div>
-                          <label className="ldr-label" htmlFor="post-job-city">
-                            City / Hub *
-                          </label>
-                          <input
-                            id="post-job-city"
-                            type="text"
-                            required
-                            className="ldr-input"
-                            placeholder="e.g., IMT Manesar"
-                            value={jobCity}
-                            onChange={(e) => setJobCity(e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="ldr-label" htmlFor="post-job-state">
-                            State
-                          </label>
-                          <input
-                            id="post-job-state"
-                            type="text"
-                            className="ldr-input"
-                            placeholder="e.g., Haryana"
-                            value={jobState}
-                            onChange={(e) => setJobState(e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="ldr-form-row-2">
-                        <div>
-                          <label className="ldr-label" htmlFor="post-job-exp">
-                            Experience
-                          </label>
-                          <input
-                            id="post-job-exp"
-                            type="text"
-                            className="ldr-input"
-                            value={jobExp}
-                            onChange={(e) => setJobExp(e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="ldr-label" htmlFor="post-job-vac">
-                            Vacancies / Salary
-                          </label>
-                          <div style={{ display: 'grid', gridTemplateColumns: '70px 1fr', gap: 8 }}>
-                            <input
-                              id="post-job-vac"
-                              type="text"
-                              className="ldr-input"
-                              placeholder="02"
-                              value={jobVacancies}
-                              onChange={(e) => setJobVacancies(e.target.value)}
-                            />
-                            <input
-                              type="text"
-                              className="ldr-input"
-                              placeholder="₹22,000 – ₹30,000"
-                              value={jobSalary}
-                              onChange={(e) => setJobSalary(e.target.value)}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="ldr-label" htmlFor="post-job-sum">
-                          Role Summary *
-                        </label>
-                        <textarea
-                          id="post-job-sum"
-                          rows={2}
-                          required
-                          className="ldr-textarea"
-                          placeholder="Key duties, shift timings, and qualification requirements..."
-                          value={jobSummary}
-                          onChange={(e) => setJobSummary(e.target.value)}
-                        />
-                      </div>
-
-                      {jobErr && (
-                        <div role="alert" style={{ color: '#FECACA', fontSize: 13 }}>
-                          {jobErr}
-                        </div>
-                      )}
-                      {jobNotice && (
-                        <div role="status" style={{ color: '#25D366', fontSize: 13.5, fontWeight: 700 }}>
-                          {jobNotice}{' '}
-                          <Link to="/opening-jobs" style={{ color: 'var(--gold)', textDecoration: 'underline' }}>
-                            View on Openings →
-                          </Link>
-                        </div>
-                      )}
-
-                      <button
-                        type="submit"
-                        disabled={jobSaving}
-                        className="ldr-pill-btn variant-gold is-compact"
-                        style={{ width: 'fit-content' }}
-                      >
-                        <Briefcase size={14} />
-                        <span>{jobSaving ? 'Publishing...' : 'Publish Job to Website'}</span>
-                      </button>
-                    </form>
-                  </div>
-
-                  {/* My Live Published Jobs */}
-                  <div>
-                    <h3 style={{ fontSize: 17, color: 'var(--gold)', marginBottom: 10 }}>
-                      My Published Job Openings ({myPostedJobs.length})
-                    </h3>
-                    {myPostedJobs.length === 0 ? (
-                      <p style={{ fontSize: 13.5, marginBottom: 0 }}>
-                        No live openings published by your account yet.
-                      </p>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {myPostedJobs.map((j) => (
-                          <div
-                            key={j.firestoreDocId || j.id}
-                            style={{
-                              background: 'rgba(16, 28, 48, 0.72)',
-                              border: '1px solid var(--border-navy)',
-                              borderRadius: 10,
-                              padding: 12,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 10,
-                              flexWrap: 'wrap',
-                            }}
-                          >
-                            <div>
-                              <Link
-                                to={`/job/${j.slug}`}
-                                style={{ color: '#FFFFFF', fontWeight: 700, fontSize: 14.5 }}
-                              >
-                                {j.title}
-                              </Link>
-                              <div style={{ fontSize: 12.5, color: 'var(--gold)' }}>
-                                {j.id} • {j.city} • Vacancies: {j.vacancies}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteJob(j.firestoreDocId)}
-                              title="Remove Job Opening"
-                              style={{
-                                background: 'rgba(239, 68, 68, 0.16)',
-                                border: '1px solid rgba(239, 68, 68, 0.45)',
-                                color: '#FECACA',
-                                borderRadius: 8,
-                                padding: '6px 10px',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                fontSize: 12,
-                                fontWeight: 700,
-                              }}
-                            >
-                              <Trash2 size={13} /> Remove
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <p style={{ fontSize: 14, marginBottom: 14 }}>
+                      {SITE_CONFIG.employerSummary} Submit a new staffing mandate on
+                      the right to log it directly in your corporate dashboard and
+                      notify our recruitment coordinators via WhatsApp or Email.
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                      <WhatsAppDirectButton
+                        compact={true}
+                        variant="gold"
+                        label="WhatsApp Coordinator"
+                        message={`Hello LDR Fleet Management Corporate Desk,\nCompany: ${profile?.companyName || user.displayName || 'Corporate Client'}\nEmail: ${user.email}\nWe would like to discuss active candidate shortlists.`}
+                      />
+                      <CallNowButton compact={true} />
+                    </div>
                   </div>
 
                   {/* My Submitted Mandates */}
@@ -665,7 +358,8 @@ export function EmployerLoginPage() {
                     </div>
                     {mandates.length === 0 ? (
                       <p style={{ fontSize: 13.5, marginBottom: 0 }}>
-                        No WhatsApp mandates saved yet under this account.
+                        No staffing mandates saved yet under this account. Use the form
+                        on the right to submit a requirement.
                       </p>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -707,8 +401,8 @@ export function EmployerLoginPage() {
                     </h2>
                   </div>
                   <p style={{ fontSize: 14.5 }}>
-                    Sign in or register your organization to publish live job
-                    openings and track workforce requirements across India.
+                    Sign in or register your organization to coordinate direct
+                    manpower mandates and track workforce requirements across India.
                   </p>
 
                   {/* Auth Mode Tabs */}
@@ -910,7 +604,7 @@ export function EmployerLoginPage() {
                           onChange={(e) => setRememberCorp(e.target.checked)}
                           style={{ accentColor: '#D4AF4A' }}
                         />
-                        <span>Remember corporate device</span>
+                        <span>Keep me signed in</span>
                       </label>
                       <button
                         type="button"
@@ -981,11 +675,7 @@ export function EmployerLoginPage() {
                           <CheckCircle2 size={16} />
                         </span>
                       </button>
-                      <CallNowButton
-                        compact={true}
-                        href={SITE_CONFIG.phones[1].telHref}
-                        label={`Call ${SITE_CONFIG.phones[1].raw}`}
-                      />
+                      <CallNowButton compact={true} />
                     </div>
 
                     <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
@@ -1038,11 +728,12 @@ export function EmployerLoginPage() {
             {/* Right Panel: Quick Employer Onboarding & Mandate Submission */}
             <div className="ldr-panel" style={{ borderTop: '4px solid var(--wa-green)' }}>
               <h2 style={{ fontSize: 24, marginBottom: 8 }}>
-                New Employer? Start Staffing on WhatsApp
+                New Employer? Start Staffing on WhatsApp or Email
               </h2>
               <p style={{ fontSize: 14.5 }}>
                 Share your manpower requirement below — it saves directly to
-                our Firebase desk and opens WhatsApp with our Burari &amp; Manesar leads.
+                our Firebase desk and opens WhatsApp or Email with our Burari
+                &amp; Manesar recruitment leads.
               </p>
 
               <form
@@ -1170,6 +861,25 @@ export function EmployerLoginPage() {
                       <MessageCircle size={16} />
                     </span>
                   </button>
+                  <a
+                    href={buildEmployerMailtoUrl({
+                      companyName: orgName.trim() || undefined,
+                      contactName: hrName.trim() || undefined,
+                      phone: hrPhone.trim() || undefined,
+                      city: location.trim() || undefined,
+                      sector: sector || undefined,
+                      requirement: details.trim() || undefined,
+                    })}
+                    className="ldr-pill-btn variant-email is-compact"
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <Mail size={14} />
+                      <span>Email Mandate</span>
+                    </span>
+                    <span className="ldr-pill-circle">
+                      <Send size={13} />
+                    </span>
+                  </a>
                   <WhatsAppDirectButton
                     compact={true}
                     variant="gold"
@@ -1181,12 +891,12 @@ export function EmployerLoginPage() {
                   <PhoneCall size={15} color="#D4AF4A" />
                   <span>
                     Prefer phone? Call{' '}
-                    <a href={SITE_CONFIG.phones[1].telHref} style={{ color: 'var(--gold)', fontWeight: 700 }}>
-                      {SITE_CONFIG.phones[1].display}
+                    <a href={SITE_CONFIG.primaryCallHref} style={{ color: 'var(--gold)', fontWeight: 700 }}>
+                      {SITE_CONFIG.primaryCallDisplay}
                     </a>{' '}
                     or{' '}
-                    <a href={SITE_CONFIG.phones[0].telHref} style={{ color: 'var(--gold)', fontWeight: 700 }}>
-                      {SITE_CONFIG.phones[0].display}
+                    <a href={SITE_CONFIG.phones[1].telHref} style={{ color: 'var(--gold)', fontWeight: 700 }}>
+                      {SITE_CONFIG.phones[1].display}
                     </a>
                   </span>
                 </div>
@@ -1214,6 +924,17 @@ export function EmployerLoginPage() {
                     >
                       Open WhatsApp Employer Chat →
                     </a>
+                    {empMailHref && (
+                      <>
+                        {' • '}
+                        <a
+                          href={empMailHref}
+                          style={{ color: '#93C5FD', fontWeight: 800, textDecoration: 'underline' }}
+                        >
+                          Send via Email →
+                        </a>
+                      </>
+                    )}
                   </div>
                 )}
               </form>

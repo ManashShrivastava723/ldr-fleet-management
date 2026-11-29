@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { POLICY_DOCUMENTS } from '../data/policies';
-import { SITE_CONFIG, buildSendCvWhatsAppUrl } from '../data/siteConfig';
+import {
+  SITE_CONFIG,
+  buildSendCvMailtoUrl,
+  buildSendCvWhatsAppUrl,
+} from '../data/siteConfig';
 
 export function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -23,6 +27,7 @@ export function Header() {
   const { pathname } = useLocation();
 
   const sendCvUrl = buildSendCvWhatsAppUrl();
+  const sendCvEmailUrl = buildSendCvMailtoUrl();
 
   const closeDrawer = () => setDrawerOpen(false);
   const closeMenus = () => setOpenDropdown(null);
@@ -57,11 +62,11 @@ export function Header() {
       <div className="ldr-top-bar">
         <div className="ldr-fluid-container ldr-top-bar-inner">
           <div className="ldr-top-left">
-            <span className="ldr-top-badge">Pan-India Recruitment</span>
+            <span className="ldr-top-badge">ISO 9001:2015 Certified • Pan-India</span>
             <span>{SITE_CONFIG.subtitleStrip}</span>
           </div>
           <div className="ldr-top-right">
-            <a href={`mailto:${SITE_CONFIG.email}`} className="ldr-top-email">
+            <a href={sendCvEmailUrl} className="ldr-top-email" title="Send CV via Email">
               <Mail size={14} color="#D4AF4A" />
               <span>{SITE_CONFIG.email}</span>
             </a>
@@ -113,16 +118,6 @@ export function Header() {
                   }
                 >
                   Services
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  to="/opening-jobs"
-                  className={({ isActive }) =>
-                    `ldr-nav-link ${isActive ? 'active' : ''}`
-                  }
-                >
-                  Openings
                 </NavLink>
               </li>
               <li>
@@ -183,7 +178,7 @@ export function Header() {
                   }
                   style={{ background: 'none', border: 'none', cursor: 'pointer' }}
                 >
-                  <span>Policies</span>
+                  <span>Rules &amp; Policies</span>
                   <ChevronDown size={14} />
                 </button>
                 <div className="ldr-dropdown-menu" style={{ minWidth: 270 }}>
@@ -226,7 +221,21 @@ export function Header() {
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <MessageCircle size={14} />
-                <span>Send CV</span>
+                <span>WhatsApp CV</span>
+              </span>
+              <span className="ldr-pill-circle">
+                <Send size={13} />
+              </span>
+            </a>
+
+            <a
+              href={sendCvEmailUrl}
+              className="ldr-pill-btn variant-email is-compact"
+              title="Send CV via Email"
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Mail size={14} />
+                <span>Email CV</span>
               </span>
               <span className="ldr-pill-circle">
                 <Send size={13} />
@@ -315,6 +324,19 @@ export function Header() {
                 </span>
               </a>
               <a
+                href={sendCvEmailUrl}
+                className="ldr-pill-btn variant-email"
+                onClick={closeDrawer}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Mail size={15} />
+                  <span>Send CV via Email</span>
+                </span>
+                <span className="ldr-pill-circle">
+                  <Send size={15} />
+                </span>
+              </a>
+              <a
                 href={SITE_CONFIG.primaryCallHref}
                 className="ldr-pill-btn variant-call"
                 onClick={closeDrawer}
@@ -343,9 +365,6 @@ export function Header() {
                 <Link to="/services" className="ldr-sidebar-link" onClick={closeDrawer}>
                   Recruitment Services
                 </Link>
-                <Link to="/opening-jobs" className="ldr-sidebar-link" onClick={closeDrawer}>
-                  Current Openings
-                </Link>
                 <Link to="/industries" className="ldr-sidebar-link" onClick={closeDrawer}>
                   Industries We Serve
                 </Link>
@@ -371,7 +390,7 @@ export function Header() {
 
             <div>
               <p className="ldr-label" style={{ marginBottom: 8 }}>
-                Policies &amp; Compliance
+                Website Rules &amp; Compliance
               </p>
               <div className="ldr-sidebar-list">
                 {POLICY_DOCUMENTS.map((doc) => (

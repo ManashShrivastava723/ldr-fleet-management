@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import {
   CallNowButton,
+  SendCvEmailButton,
   SendCvWhatsAppButton,
   WhatsAppDirectButton,
 } from '../components/ActionButtons';
@@ -21,7 +22,7 @@ export function PolicyPage({ slug }: PolicyPageProps) {
       <PageBreadcrumb
         title={doc.title}
         subtitle={doc.subtitle}
-        trail={[{ label: 'Policies & Legal' }, { label: doc.shortTitle }]}
+        trail={[{ label: 'Website Rules & Policies' }, { label: doc.shortTitle }]}
       />
 
       <section className="ldr-section">
@@ -39,7 +40,7 @@ export function PolicyPage({ slug }: PolicyPageProps) {
             <aside className="ldr-panel" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div>
                 <h3 style={{ fontSize: 17, color: 'var(--gold)', marginBottom: 12 }}>
-                  All Compliance Policies
+                  Website Rules &amp; Policies
                 </h3>
                 <ul className="ldr-sidebar-list">
                   {POLICY_DOCUMENTS.map((item) => (
@@ -167,6 +168,7 @@ export function PolicyPage({ slug }: PolicyPageProps) {
                 }}
               >
                 <SendCvWhatsAppButton compact={true} label="Send CV to WhatsApp" />
+                <SendCvEmailButton compact={true} label="Send CV via Email" />
                 <CallNowButton compact={true} />
               </div>
             </article>

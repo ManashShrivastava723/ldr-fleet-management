@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   CallNowButton,
+  SendCvEmailButton,
   SendCvWhatsAppButton,
 } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
@@ -330,7 +331,10 @@ export function EmployeeLoginPage() {
                               <span className="ldr-badge-type">{appItem.status}</span>
                             </div>
                             <span style={{ fontSize: 13, color: 'var(--gold)' }}>
-                              {appItem.industry} • {appItem.city} • Ref: {appItem.jobId}
+                              {appItem.industry} • {appItem.city}
+                              {appItem.jobId && appItem.jobId !== 'DIRECT-CV'
+                                ? ` • Ref: ${appItem.jobId}`
+                                : ''}
                             </span>
                             <div
                               style={{
@@ -364,6 +368,15 @@ export function EmployeeLoginPage() {
                     <SendCvWhatsAppButton
                       compact={true}
                       label="Follow Up on WhatsApp"
+                      cvContext={{
+                        candidateName: profile?.fullName || user.displayName || undefined,
+                        phone: profile?.phone || undefined,
+                        city: profile?.city || undefined,
+                      }}
+                    />
+                    <SendCvEmailButton
+                      compact={true}
+                      label="Send CV via Email"
                       cvContext={{
                         candidateName: profile?.fullName || user.displayName || undefined,
                         phone: profile?.phone || undefined,
@@ -689,15 +702,15 @@ export function EmployeeLoginPage() {
               )}
             </div>
 
-            {/* Right Panel: Quick Candidate CV Submission (Saves to Firestore + Opens WhatsApp) */}
+            {/* Right Panel: Quick Candidate CV Submission (Saves to Firestore + Opens WhatsApp or Email) */}
             <div className="ldr-panel" style={{ borderTop: '4px solid var(--wa-green)' }}>
               <QuickSendCvWidget
                 heading={
                   user
-                    ? 'Submit New CV Details (Portal & WhatsApp)'
-                    : 'Not Registered Yet? Send CV to WhatsApp'
+                    ? 'Submit New CV Details (Portal, WhatsApp & Email)'
+                    : 'Not Registered Yet? Send CV via WhatsApp or Email'
                 }
-                subheading="Fill in your quick details and tap Send CV to WhatsApp — WhatsApp opens immediately so you can attach and send your CV directly there."
+                subheading="Fill in your quick details and choose WhatsApp or Email — attach and send your CV directly to our recruitment desk."
                 onSubmitted={() => {
                   if (user) void loadApplications();
                 }}
@@ -713,13 +726,14 @@ export function EmployeeLoginPage() {
                 }}
               >
                 <SendCvWhatsAppButton compact={true} label="Direct WhatsApp Chat" />
+                <SendCvEmailButton compact={true} label="Direct Email CV" />
                 <a
-                  href={SITE_CONFIG.phones[2].telHref}
+                  href={SITE_CONFIG.primaryCallHref}
                   className="ldr-pill-btn variant-call is-compact"
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <PhoneCall size={13} />
-                    <span>Candidate Desk: {SITE_CONFIG.phones[2].raw}</span>
+                    <span>Call {SITE_CONFIG.primaryCallDisplay}</span>
                   </span>
                   <span className="ldr-pill-circle">
                     <MessageCircle size={13} />

@@ -4,7 +4,6 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { FloatingActions } from './FloatingActions';
 import { INDUSTRIES_LIST } from '../data/industries';
-import { JOB_OPENINGS } from '../data/jobs';
 import { POLICY_DOCUMENTS } from '../data/policies';
 
 function resolvePageTitle(pathname: string): string {
@@ -14,7 +13,6 @@ function resolvePageTitle(pathname: string): string {
   }
   if (pathname === '/about') return `About Us | ${base}`;
   if (pathname === '/services') return `Recruitment & Employment Solutions | ${base}`;
-  if (pathname === '/opening-jobs') return `Current Job Openings | ${base}`;
   if (pathname === '/contact') return `Contact Us | ${base}`;
   if (pathname === '/employee-login') return `Employee Login | ${base}`;
   if (pathname === '/employer-login' || pathname === '/employeer-login') {
@@ -29,12 +27,6 @@ function resolvePageTitle(pathname: string): string {
     const slug = pathname.split('/')[2];
     const ind = INDUSTRIES_LIST.find((i) => i.slug === slug);
     if (ind) return `${ind.name} Recruitment | ${base}`;
-  }
-
-  if (pathname.startsWith('/job/') || pathname.startsWith('/jobspost/')) {
-    const slug = pathname.split('/')[2];
-    const job = JOB_OPENINGS.find((j) => j.slug === slug);
-    if (job) return `${job.title} (${job.city}) | ${base}`;
   }
 
   return `${base} | Career Opportunities • Workforce Solutions`;

@@ -20,39 +20,52 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
     slug: 'terms-and-conditions',
     shortTitle: 'Terms & Conditions',
     title: 'Terms and Conditions',
-    subtitle: 'Governing website access, candidate inquiries, and employer workforce coordination.',
+    subtitle:
+      'Governing website rules, candidate CV submissions, statutory disclosures, and employer workforce coordination.',
     lastUpdated: 'November 2026',
-    badgeText: 'Legal Document 01',
+    badgeText: 'Website Rule 01',
     summary:
-      'By accessing ldrfleetmanagement.com or interacting with LDR Fleet Management through WhatsApp, phone, or office desks in Burari (North Delhi) and Manesar (Gurugram), you agree to the terms outlined below.',
+      'By accessing ldrfleetmanagement.com or interacting with LDR Fleet Management through WhatsApp (+91 93198 73780), Email (ldrfleetmanagement@gmail.com), phone, or our Delhi NCR offices, you agree to the website rules and terms outlined below.',
     sections: [
       {
-        heading: '1. Scope of Services',
+        heading: '1. Legal Identity & Statutory Registrations',
         paragraphs: [
-          'LDR Fleet Management operates as a private recruitment and workforce solutions organization providing private-sector recruitment, bulk manpower coordination, skilled/semi-skilled and technical hiring, screening & interview coordination, documentation support, and informational awareness for selected government-sector job notifications.',
+          'L.D.R. Fleet Management operates as a registered Proprietorship (Proprietor: Ravi Kant, incorporated 03/08/2021) headquartered at Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084, with a branch coordination desk at Kasan Road Near Gurgaon National Highway, Manesar – 122052, Gurugram (Haryana).',
+        ],
+        bullets: [
+          'GSTIN (Form GST REG-06, Regular): 07KJXPK8458N2ZP (Valid from 27/11/2025).',
+          'Department of Labour, NCT Delhi (Form C, Shops & Establishment Act): Certificate No. 2026100944 (Manpower & Labor Export).',
+          'MSME Udyam Registration Number: UDYAM-DL-04-0015689 (Micro Enterprise — Services; units: L.D.R. Fleet Management & RV Builders & Manpower).',
+          'ISO 9001:2015 Quality Management System: Certificate No. E20261056027 (IAF & EGAC Accredited; Scope: Provision of Manpower Supply Services and Parking Management Services).',
+        ],
+      },
+      {
+        heading: '2. Scope of Website & Recruitment Services',
+        paragraphs: [
+          'LDR Fleet Management operates as a private recruitment, workforce mobility, parking management, and manpower solutions organization providing private-sector recruitment, bulk manpower coordination, skilled/semi-skilled and technical hiring, screening & interview coordination, documentation support, and informational awareness for selected government-sector job notifications.',
           'All recruitment processes may vary depending on job role, employer mandate, work location, and applicable legal or statutory requirements.',
         ],
       },
       {
-        heading: '2. Accuracy of Submitted Information',
+        heading: '3. Accuracy of Submitted Information',
         paragraphs: [
-          'Candidates and employers using our website, WhatsApp CV submission channels, or login portals warrant that all resumes, identity credentials, employment histories, business details, and vacancy descriptions provided are truthful, current, and free from misrepresentation.',
+          'Candidates and employers using our website, WhatsApp or Email CV submission channels, or login portals warrant that all resumes, identity credentials, employment histories, business details, and staffing mandates provided are truthful, current, and free from misrepresentation.',
         ],
         bullets: [
           'Forged certificates, altered identity cards, or fabricated experience letters lead to immediate disqualification.',
-          'Employers must submit genuine, lawful, non-discriminatory job mandates complying with Indian labour regulations.',
+          'Employers must submit genuine, lawful, non-discriminatory staffing mandates complying with Indian labour regulations.',
         ],
       },
       {
-        heading: '3. No Guaranteed Employment or Selection',
+        heading: '4. No Guaranteed Employment or Selection',
         paragraphs: [
-          'Submitting a CV via WhatsApp or registering with LDR Fleet Management initiates profile review and matching, not an automatic employment contract. Final selection rests solely with the hiring organization or—where informational assistance applies—the respective government recruitment authority.',
+          'Submitting a CV via WhatsApp or Email or registering with LDR Fleet Management initiates profile review and matching, not an automatic employment contract. Final selection rests solely with the hiring organization or—where informational assistance applies—the respective government recruitment authority.',
         ],
       },
       {
-        heading: '4. Intellectual Property & Official Channels',
+        heading: '5. Intellectual Property & Official Channels',
         paragraphs: [
-          'All brand assets, logos, layout elements, and written material on ldrfleetmanagement.com belong to LDR Fleet Management. Official communication is carried out solely through ldrfleetmanagement@gmail.com, ldrfleetmanagement.com, and our listed phone lines (8955963097, 9810497750, 9560785613).',
+          'All brand assets, logos, layout elements, and written material on ldrfleetmanagement.com belong to LDR Fleet Management. Official communication is carried out solely through ldrfleetmanagement@gmail.com, ldrfleetmanagement.com, and our official phone lines (+91 93198 73780 and +91 98104 97750).',
         ],
       },
     ],
@@ -63,14 +76,14 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
     title: 'Privacy Policy',
     subtitle: 'How LDR Fleet Management collects, processes, and safeguards personal information.',
     lastUpdated: 'November 2026',
-    badgeText: 'Legal Document 02',
+    badgeText: 'Website Rule 02',
     summary:
       'We respect your privacy and collect only information necessary to evaluate career eligibility, coordinate interviews, support employer mandates, and maintain transparent communication.',
     sections: [
       {
         heading: '1. Information We Collect',
         paragraphs: [
-          'When you send your CV via WhatsApp, call our recruitment helplines, submit an inquiry, or access a portal, we may collect personal and professional details voluntarily shared by you.',
+          'When you send your CV via WhatsApp (+91 93198 73780) or Email (ldrfleetmanagement@gmail.com), call our recruitment helplines, submit an inquiry, or access a portal, we may collect personal and professional details voluntarily shared by you.',
         ],
         bullets: [
           'Identity & contact details: Full name, phone/WhatsApp number, email address, current city, and preferred work location.',
@@ -81,7 +94,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '2. Purpose of Processing',
         paragraphs: [
-          'Information is used strictly for recruitment shortlisting, employer matching, interview scheduling, document review, onboarding coordination, and compliance verification.',
+          'Information is used strictly for recruitment shortlisting, employer matching, interview scheduling, document review, onboarding coordination, and ISO 9001:2015 compliant record management.',
           'We do not sell, rent, or trade candidate mobile numbers or resumes to unrelated third-party telemarketers.',
         ],
       },
@@ -94,29 +107,32 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '4. Contact for Privacy Requests',
         paragraphs: [
-          'You may request updates or removal of your recruitment profile at any time by writing to ldrfleetmanagement@gmail.com or contacting +91 89559 63097.',
+          'You may request updates or removal of your recruitment profile at any time by writing to ldrfleetmanagement@gmail.com or contacting +91 93198 73780.',
         ],
       },
     ],
   },
   {
     slug: 'candidate-registration-policy',
-    shortTitle: 'Candidate Registration Policy',
+    shortTitle: 'Candidate Rules & Policy',
     title: 'Candidate Registration Policy',
-    subtitle: 'Standards for sending your CV via WhatsApp, profile screening, and interview participation.',
+    subtitle:
+      'Rules for submitting your CV via WhatsApp or Email, profile screening, and interview participation.',
     lastUpdated: 'November 2026',
-    badgeText: 'Legal Document 03',
+    badgeText: 'Website Rule 03',
     summary:
-      'This policy explains how job seekers register their CV with LDR Fleet Management via WhatsApp, office walk-ins, or telephone consultation, and the standards expected during shortlisting.',
+      'This policy explains how job seekers register their CV with LDR Fleet Management via WhatsApp, direct Email, office walk-ins, or telephone consultation, and the rules expected during shortlisting.',
     sections: [
       {
         heading: '1. How to Register & Send Your CV',
         paragraphs: [
-          'Candidates can submit their CV/Resume directly through our official WhatsApp redirect (+91 89559 63097), call our helpline (+91 89559 63097 / +91 98104 97750 / +91 95607 85613), or visit our Burari (North Delhi) or Manesar (Gurugram) offices during business hours.',
+          'LDR Fleet Management connects candidates directly via active employer requirement matching rather than public job-board postings. Candidates can submit their CV/Resume directly through:',
         ],
         bullets: [
-          'Attach an updated CV in PDF or DOC/DOCX format when WhatsApp opens.',
-          'Include accurate current city, target job role, experience level, and active contact number.',
+          'WhatsApp CV Desk: +91 93198 73780 (tap any "Send CV to WhatsApp" button and attach your PDF or DOC/DOCX resume in chat).',
+          'Direct Email CV Desk: ldrfleetmanagement@gmail.com (tap any "Send CV via Email" button to compose a pre-filled email and attach your CV directly).',
+          'Telephone & Office Desk: Call +91 93198 73780 or visit our Registered Office in Burari (North Delhi) or Manesar (Gurugram) branch during business hours.',
+          'Include accurate current city, target job role/trade, experience level, and active contact number.',
         ],
       },
       {
@@ -134,7 +150,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '4. Voluntary Consent & Profile Validity',
         paragraphs: [
-          'Sending a CV via WhatsApp constitutes voluntary consent for LDR Fleet Management recruiters to contact you by phone, WhatsApp, or email regarding matching vacancies.',
+          'Sending a CV via WhatsApp or Email constitutes voluntary consent for LDR Fleet Management recruiters to contact you by phone, WhatsApp, or email regarding matching opportunities.',
         ],
       },
     ],
@@ -143,23 +159,24 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
     slug: 'employer-agreement',
     shortTitle: 'Employer Agreement',
     title: 'Employer Agreement',
-    subtitle: 'Framework governing corporate manpower mandates, screening coordination, and hiring compliance.',
+    subtitle:
+      'Framework governing corporate manpower mandates, workforce mobility, parking management, and hiring compliance.',
     lastUpdated: 'November 2026',
-    badgeText: 'Legal Document 04',
+    badgeText: 'Website Rule 04',
     summary:
-      'Outlines mutual responsibilities between corporate clients / hiring establishments and LDR Fleet Management for private-sector, bulk manpower, technical, and operational staffing mandates.',
+      'Outlines mutual responsibilities between corporate clients / hiring establishments and LDR Fleet Management for private-sector recruitment, bulk manpower supply, technical staffing, and workforce mobility mandates.',
     sections: [
       {
         heading: '1. Mandate & Job Specification Clarity',
         paragraphs: [
-          'Employers engaging LDR Fleet Management agree to provide clear job descriptions, skill/trade requirements, shift schedules, compensation brackets, statutory benefits (PF/ESI where applicable), and accurate workplace addresses prior to candidate sourcing.',
+          'Employers engaging LDR Fleet Management agree to provide clear role descriptions, skill/trade requirements, shift schedules, compensation brackets, statutory benefits (PF/ESI where applicable), and accurate workplace addresses prior to candidate sourcing.',
         ],
       },
       {
-        heading: '2. Screening, Interview & Joining Coordination',
+        heading: '2. ISO 9001:2015 Screening, Interview & Joining Coordination',
         paragraphs: [
-          'LDR Fleet Management conducts candidate outreach, preliminary screening, shortlisting, interview scheduling, and joining follow-up aligned with the approved client requirement.',
-          'Final technical assessment, workplace onboarding, and employment contract issuance remain under the Employer’s authority unless explicitly governed by a separate signed agreement.',
+          'Under our ISO 9001:2015 certified Quality Management System (Certificate No. E20261056027), LDR Fleet Management conducts candidate outreach, preliminary screening, shortlisting, interview scheduling, and joining follow-up aligned with the approved client requirement.',
+          'Final technical assessment, workplace onboarding, and employment contract issuance remain under the Employer’s authority unless explicitly governed by a separate signed work order.',
         ],
       },
       {
@@ -171,7 +188,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '4. Commercial Engagement Terms',
         paragraphs: [
-          'Any fee structure, replacement guarantee period, or retainer arrangement for corporate manpower supply applies solely under a written commercial work order signed by authorized representatives of both parties.',
+          'Any fee structure, GST-compliant invoicing (GSTIN 07KJXPK8458N2ZP), replacement guarantee period, or retainer arrangement for corporate manpower supply or parking management services applies solely under a written commercial work order signed by authorized representatives of both parties.',
         ],
       },
     ],
@@ -180,7 +197,8 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
     slug: 'recruitment-disclaimer',
     shortTitle: 'Recruitment Disclaimer',
     title: 'Recruitment Disclaimer',
-    subtitle: 'Essential transparency notice covering private-sector hiring and government-sector job info.',
+    subtitle:
+      'Essential transparency notice covering private-sector hiring and government-sector job info.',
     lastUpdated: 'November 2026',
     badgeText: 'Mandatory Notice 05',
     summary:
@@ -190,19 +208,19 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
         heading: '1. Government-Sector Opportunity Information Disclosure',
         paragraphs: [
           'As stated in our official Company Profile: Government recruitment is conducted by the relevant authorities. No appointment or selection is guaranteed.',
-          'LDR Fleet Management is a private recruitment and workforce solutions entity and is NOT a government agency, ministry, recruitment board, or public commission. Any information shared regarding selected government-sector vacancies is strictly informational awareness based on publicly released official notifications and eligibility criteria.',
+          'LDR Fleet Management is a private recruitment, manpower supply, and workforce solutions proprietorship and is NOT a government agency, ministry, recruitment board, or public commission. Any information shared regarding selected government-sector vacancies is strictly informational awareness based on publicly released official notifications and eligibility criteria.',
         ],
       },
       {
         heading: '2. Private-Sector Merit & Employer Discretion',
         paragraphs: [
-          'For private-sector jobs across industries, final selection, salary offers, shift assignments, and continuation of employment depend exclusively on candidate performance during interviews/assessments, document verification, and employer approval.',
+          'For private-sector roles across industries, final selection, salary offers, shift assignments, and continuation of employment depend exclusively on candidate performance during interviews/assessments, document verification, and employer approval.',
         ],
       },
       {
-        heading: '3. Representative Openings Notice',
+        heading: '3. Active Employer Mandates & Direct CV Matching Notice',
         paragraphs: [
-          'Job listings showcased on this website represent active or recurring hiring mandates across our 14 partner industry sectors and are subject to real-time closure or revision based on employer headcount updates.',
+          'LDR Fleet Management matches candidate CVs submitted via WhatsApp (+91 93198 73780) or Email (ldrfleetmanagement@gmail.com) directly against active, verified employer mandates across our 14 partner industry sectors, which remain subject to real-time closure or headcount revision.',
         ],
       },
     ],
@@ -211,11 +229,12 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
     slug: 'refund-policy',
     shortTitle: 'Refund Policy (If Applicable)',
     title: 'Refund Policy (If Applicable)',
-    subtitle: 'Clear rules differentiating candidate fee protection from written employer commercial engagements.',
+    subtitle:
+      'Clear rules differentiating candidate fee protection from written employer commercial engagements.',
     lastUpdated: 'November 2026',
-    badgeText: 'Legal Document 06',
+    badgeText: 'Website Rule 06',
     summary:
-      'LDR Fleet Management operates with financial transparency. Refund eligibility, if applicable, strictly follows written invoice terms and verified official channels.',
+      'LDR Fleet Management operates with financial transparency under registered proprietorship GSTIN 07KJXPK8458N2ZP. Refund eligibility, if applicable, strictly follows written invoice terms and verified official channels.',
     sections: [
       {
         heading: '1. Candidate Protection Policy',
@@ -237,7 +256,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '3. How to Raise a Billing or Refund Query',
         paragraphs: [
-          'Any payment receipt verification or refund request must be emailed to ldrfleetmanagement@gmail.com with invoice/receipt reference and contact details, or verified via +91 89559 63097.',
+          'Any payment receipt verification or refund request must be emailed to ldrfleetmanagement@gmail.com with invoice/receipt reference and contact details, or verified via +91 93198 73780.',
         ],
       },
     ],
@@ -246,23 +265,25 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
     slug: 'anti-fraud-notice',
     shortTitle: 'Anti-Fraud Notice',
     title: 'Anti-Fraud & Impersonation Notice',
-    subtitle: 'Verify official LDR Fleet Management contacts and protect yourself from recruitment scams.',
+    subtitle:
+      'Verify official LDR Fleet Management credentials and protect yourself from recruitment scams.',
     lastUpdated: 'November 2026',
     badgeText: 'Safety Notice 07',
     summary:
-      'Protect your career and finances. Always verify recruitment calls, emails, and offer letters strictly against LDR Fleet Management’s official channels listed below.',
+      'Protect your career and finances. Always verify recruitment calls, emails, and offer letters strictly against LDR Fleet Management’s official channels and statutory registrations listed below.',
     sections: [
       {
-        heading: '1. Official Verified Communication Channels Only',
+        heading: '1. Official Verified Communication Channels & Registrations',
         paragraphs: [
-          'LDR Fleet Management communicates exclusively through the official coordinates published in our Company Profile and on this website:',
+          'LDR Fleet Management communicates exclusively through the official coordinates published in our Company Profile and verified statutory records:',
         ],
         bullets: [
           'Official Website: ldrfleetmanagement.com',
-          'Official Email: ldrfleetmanagement@gmail.com',
-          'Official Phone & WhatsApp Numbers: +91 89559 63097, +91 98104 97750, +91 95607 85613',
-          'Head Office (North Delhi): Shop No. 3, Khasra No. 6/10, Gali No. 14, Tomar Colony, Near Shani Mandir, Burari, Delhi – 110084',
+          'Official Email (CV & Official Queries): ldrfleetmanagement@gmail.com',
+          'Official Primary Calling & WhatsApp Number: +91 93198 73780 (Corporate Secondary Line: +91 98104 97750)',
+          'Registered Head Office (North Delhi): Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084',
           'Branch Office: Kasan Road Near Gurgaon National Highway, Manesar – 122052, Gurugram (Haryana)',
+          'Statutory Credentials: GSTIN 07KJXPK8458N2ZP • Delhi Labour Reg. No. 2026100944 • MSME Udyam UDYAM-DL-04-0015689 • ISO 9001:2015 Cert. E20261056027',
         ],
       },
       {
@@ -273,13 +294,13 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
         bullets: [
           'Never transfer money to personal bank accounts or unknown QR codes for "seat confirmation" or "backdoor government selection".',
           'Government jobs cannot be purchased; government recruitment is conducted strictly by relevant official authorities.',
-          'Always verify interview schedules directly by calling +91 89559 63097 or emailing ldrfleetmanagement@gmail.com.',
+          'Always verify interview schedules directly by calling +91 93198 73780 or emailing ldrfleetmanagement@gmail.com.',
         ],
       },
       {
         heading: '3. Reporting Suspicious Activity',
         paragraphs: [
-          'If anyone falsely uses the LDR Fleet Management name or logo, capture screenshots/phone numbers and immediately report them via WhatsApp (+91 89559 63097) or email (ldrfleetmanagement@gmail.com).',
+          'If anyone falsely uses the LDR Fleet Management name or logo, capture screenshots/phone numbers and immediately report them via WhatsApp (+91 93198 73780) or email (ldrfleetmanagement@gmail.com).',
         ],
       },
     ],
@@ -288,16 +309,17 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
     slug: 'data-protection-policy',
     shortTitle: 'Data Protection Policy',
     title: 'Data Protection Policy',
-    subtitle: 'Security practices governing CVs, identity verification records, and WhatsApp transmissions.',
+    subtitle:
+      'Security practices governing CVs, identity verification records, WhatsApp chats, and Email submissions.',
     lastUpdated: 'November 2026',
-    badgeText: 'Legal Document 08',
+    badgeText: 'Website Rule 08',
     summary:
       'We apply strict access controls and purpose limitation to resumes, identity documents, and employment records entrusted to LDR Fleet Management.',
     sections: [
       {
         heading: '1. Document Minimization & Verification Safety',
         paragraphs: [
-          'During initial CV screening via WhatsApp, candidates need only share their resume and basic eligibility summary. Sensitive identity or banking documents (such as Aadhaar/PAN copies for background checks or payroll onboarding) are requested only at legitimate shortlisting or joining verification stages.',
+          'During initial CV screening via WhatsApp or Email, candidates need only share their resume and basic eligibility summary. Sensitive identity or banking documents (such as Aadhaar/PAN copies for background checks or payroll onboarding) are requested only at legitimate shortlisting or joining verification stages.',
         ],
       },
       {
@@ -307,15 +329,15 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
         ],
       },
       {
-        heading: '3. WhatsApp & Digital Channel Security Note',
+        heading: '3. WhatsApp & Email CV Transmission Note',
         paragraphs: [
-          'When you use our "Send CV on WhatsApp" button, your message and attachment are transmitted directly through WhatsApp’s encrypted messaging platform to LDR Fleet Management’s official recruitment desk (+91 89559 63097). Please verify the recipient number carefully before sending documents.',
+          'When you use our "Send CV to WhatsApp" button, your message opens directly with LDR Fleet Management’s official recruitment desk (+91 93198 73780). When you use "Send CV via Email", your mail client opens pre-addressed to ldrfleetmanagement@gmail.com. Always verify the recipient number or email address before sending documents.',
         ],
       },
       {
         heading: '4. Data Retention, Correction & Erasure Rights',
         paragraphs: [
-          'Active candidate profiles are retained for relevant opportunity matching for up to 24 months unless you request earlier deletion. To update, restrict, or delete your stored CV and records, contact ldrfleetmanagement@gmail.com or +91 89559 63097.',
+          'Active candidate profiles are retained for relevant opportunity matching for up to 24 months unless you request earlier deletion. To update, restrict, or delete your stored CV and records, contact ldrfleetmanagement@gmail.com or +91 93198 73780.',
         ],
       },
     ],

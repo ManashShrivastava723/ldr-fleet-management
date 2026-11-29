@@ -1,7 +1,8 @@
-import { CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
+import { Award, CheckCircle2, FileBadge2, MapPin, ShieldCheck } from 'lucide-react';
 import {
   CallNowButton,
   PillRouteButton,
+  SendCvEmailButton,
   SendCvWhatsAppButton,
 } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
@@ -28,37 +29,39 @@ export function AboutPage() {
               </h2>
               <div className="ldr-gold-rule" style={{ marginBottom: 18 }} />
               <p>
-                LDR Fleet Management is a recruitment and workforce solutions
-                company focused on connecting job seekers with employment
-                opportunities and helping businesses find suitable talent across
-                India.
+                {SITE_CONFIG.coverSummary} LDR Fleet Management is a recruitment
+                and workforce solutions proprietorship focused on connecting job
+                seekers with employment opportunities and helping businesses find
+                suitable talent across India.
               </p>
               <p>
                 We support recruitment across a wide range of private-sector
-                industries, job categories and professional levels, while also
-                sharing information and assistance for selected government-sector
-                job opportunities, subject to official recruitment requirements.
+                industries, job categories and professional levels, alongside
+                workforce mobility and parking management services, while sharing
+                information and assistance for selected government-sector job
+                opportunities subject to official recruitment requirements.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 22 }}>
                 <SendCvWhatsAppButton label="Send CV to WhatsApp" />
+                <SendCvEmailButton label="Send CV via Email" />
                 <CallNowButton />
               </div>
             </div>
 
             <div className="ldr-about-media">
               <img
-                src="/images/about-screening.jpg"
-                alt="LDR Fleet Management Screening Consultation"
+                src="/images/hero-team-meeting.jpg"
+                alt="LDR Fleet Management Team Planning and Screening Consultation"
                 className="ldr-about-img-main"
               />
               <img
-                src="/images/about-onboarding.jpg"
-                alt="LDR Fleet Management Onboarding Handshake"
+                src="/images/hero-office-entrance.jpg"
+                alt="LDR Fleet Management Corporate Entrance"
                 className="ldr-about-img-sub"
               />
               <div className="ldr-experience-box">
-                <h3>24x7</h3>
-                <p>WhatsApp CV Support &amp; Nationwide Hiring Reach</p>
+                <h3>ISO</h3>
+                <p>9001:2015 Certified • GST &amp; MSME Registered Since 2021</p>
               </div>
             </div>
           </div>
@@ -68,7 +71,7 @@ export function AboutPage() {
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
               gap: 22,
-              marginBottom: 56,
+              marginBottom: 48,
             }}
           >
             <div className="ldr-panel" style={{ borderLeft: '4px solid var(--gold)' }}>
@@ -97,6 +100,122 @@ export function AboutPage() {
                 support—helping candidates and businesses navigate recruitment
                 steps with clarity.
               </p>
+            </div>
+          </div>
+
+          {/* Official Statutory Credentials */}
+          <div
+            className="ldr-panel"
+            style={{ marginBottom: 48, borderColor: 'var(--gold-border)' }}
+          >
+            <div className="ldr-section-head" style={{ marginBottom: 22 }}>
+              <span className="ldr-eyebrow">Official Compliance &amp; Registrations</span>
+              <h2 className="ldr-section-title">
+                Statutory Credentials &amp; Quality Certification
+              </h2>
+              <div className="ldr-gold-rule" />
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
+                gap: 16,
+              }}
+            >
+              <div
+                style={{
+                  background: 'rgba(16, 28, 48, 0.72)',
+                  border: '1px solid var(--border-navy)',
+                  borderRadius: 12,
+                  padding: 18,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <Award size={18} color="#D4AF4A" />
+                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
+                    ISO 9001:2015 QMS
+                  </h4>
+                </div>
+                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
+                  Cert. No: {SITE_CONFIG.registrations.isoCertificateNo}
+                </p>
+                <p style={{ fontSize: 13, marginBottom: 0 }}>
+                  {SITE_CONFIG.registrations.isoScope} (Valid:{' '}
+                  {SITE_CONFIG.registrations.isoIssueDate} –{' '}
+                  {SITE_CONFIG.registrations.isoExpiryDate}).
+                </p>
+              </div>
+
+              <div
+                style={{
+                  background: 'rgba(16, 28, 48, 0.72)',
+                  border: '1px solid var(--border-navy)',
+                  borderRadius: 12,
+                  padding: 18,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <FileBadge2 size={18} color="#D4AF4A" />
+                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
+                    GST Registration
+                  </h4>
+                </div>
+                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
+                  GSTIN: {SITE_CONFIG.registrations.gstin}
+                </p>
+                <p style={{ fontSize: 13, marginBottom: 0 }}>
+                  Form GST REG-06 • {SITE_CONFIG.registrations.tradeName} (
+                  {SITE_CONFIG.registrations.constitution}:{' '}
+                  {SITE_CONFIG.registrations.legalName}).
+                </p>
+              </div>
+
+              <div
+                style={{
+                  background: 'rgba(16, 28, 48, 0.72)',
+                  border: '1px solid var(--border-navy)',
+                  borderRadius: 12,
+                  padding: 18,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <ShieldCheck size={18} color="#D4AF4A" />
+                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
+                    Delhi Dept. of Labour
+                  </h4>
+                </div>
+                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
+                  Form C Reg. No: {SITE_CONFIG.registrations.labourCertificateNo}
+                </p>
+                <p style={{ fontSize: 13, marginBottom: 0 }}>
+                  Delhi Shops &amp; Establishment Act • Nature:{' '}
+                  {SITE_CONFIG.registrations.labourNatureOfBusiness}.
+                </p>
+              </div>
+
+              <div
+                style={{
+                  background: 'rgba(16, 28, 48, 0.72)',
+                  border: '1px solid var(--border-navy)',
+                  borderRadius: 12,
+                  padding: 18,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <CheckCircle2 size={18} color="#D4AF4A" />
+                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
+                    MSME Udyam Registered
+                  </h4>
+                </div>
+                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
+                  {SITE_CONFIG.registrations.udyamNumber}
+                </p>
+                <p style={{ fontSize: 13, marginBottom: 0 }}>
+                  Incorporated {SITE_CONFIG.registrations.incorporatedOn} • Units:{' '}
+                  {SITE_CONFIG.registrations.udyamUnits.join(' & ')}.
+                </p>
+              </div>
             </div>
           </div>
 

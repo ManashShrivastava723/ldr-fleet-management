@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowUp, MessageCircle, PhoneCall, Send } from 'lucide-react';
-import { SITE_CONFIG, buildSendCvWhatsAppUrl } from '../data/siteConfig';
+import { ArrowUp, Mail, MessageCircle, PhoneCall, Send } from 'lucide-react';
+import {
+  SITE_CONFIG,
+  buildSendCvMailtoUrl,
+  buildSendCvWhatsAppUrl,
+} from '../data/siteConfig';
 
 export function FloatingActions() {
   const [showTop, setShowTop] = useState(false);
@@ -12,11 +16,12 @@ export function FloatingActions() {
   }, []);
 
   const sendCvHref = buildSendCvWhatsAppUrl();
+  const sendCvEmailHref = buildSendCvMailtoUrl();
 
   return (
     <>
       {/* Desktop & Tablet Right-Edge Floating Rail */}
-      <div className="ldr-floating-rail" aria-label="Quick WhatsApp and Call Actions">
+      <div className="ldr-floating-rail" aria-label="Quick WhatsApp, Email and Call Actions">
         {showTop && (
           <button
             type="button"
@@ -43,6 +48,16 @@ export function FloatingActions() {
         </a>
 
         <a
+          href={sendCvEmailHref}
+          className="ldr-float-circle is-email"
+          aria-label="Send CV via Email"
+          title="Send CV via Email"
+        >
+          <Mail size={20} />
+          <span className="ldr-float-tooltip">Send CV via Email</span>
+        </a>
+
+        <a
           href={SITE_CONFIG.primaryCallHref}
           className="ldr-float-circle is-call"
           aria-label={`Call ${SITE_CONFIG.primaryCallDisplay}`}
@@ -53,7 +68,7 @@ export function FloatingActions() {
         </a>
       </div>
 
-      {/* Mobile Fixed Bottom Action Bar (prevents floating icons from covering inputs) */}
+      {/* Mobile Fixed Bottom Action Bar */}
       <div className="ldr-mobile-bottom-bar" aria-label="Mobile Quick Actions">
         <a
           href={sendCvHref}
@@ -61,15 +76,23 @@ export function FloatingActions() {
           rel="noopener noreferrer"
           className="ldr-mobile-bar-btn is-whatsapp"
         >
-          <Send size={15} />
-          <span>Send CV to WhatsApp</span>
+          <Send size={14} />
+          <span>WhatsApp CV</span>
+        </a>
+
+        <a
+          href={sendCvEmailHref}
+          className="ldr-mobile-bar-btn is-email"
+        >
+          <Mail size={14} />
+          <span>Email CV</span>
         </a>
 
         <a
           href={SITE_CONFIG.primaryCallHref}
           className="ldr-mobile-bar-btn is-call"
         >
-          <PhoneCall size={15} />
+          <PhoneCall size={14} />
           <span>Call Now</span>
         </a>
 
@@ -80,7 +103,7 @@ export function FloatingActions() {
             aria-label="Scroll to top"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           >
-            <ArrowUp size={17} />
+            <ArrowUp size={16} />
           </button>
         )}
       </div>

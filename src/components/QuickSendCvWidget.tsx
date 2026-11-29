@@ -1,9 +1,11 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, MessageCircle, PhoneCall, Send } from 'lucide-react';
+import { CheckCircle2, Mail, MessageCircle, PhoneCall, Send } from 'lucide-react';
 import { INDUSTRIES_LIST } from '../data/industries';
 import {
   SITE_CONFIG,
+  buildSendCvGmailUrl,
+  buildSendCvMailtoUrl,
   buildSendCvWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
@@ -15,7 +17,6 @@ interface QuickSendCvWidgetProps {
   defaultRole?: string;
   defaultIndustry?: string;
   defaultCity?: string;
-  jobId?: string;
   heading?: string;
   subheading?: string;
   compact?: boolean;
@@ -26,9 +27,8 @@ export function QuickSendCvWidget({
   defaultRole = '',
   defaultIndustry = '',
   defaultCity = '',
-  jobId,
-  heading = 'Send Your Details & CV to WhatsApp',
-  subheading = 'Fill your quick profile details below and tap "Send CV to WhatsApp" — WhatsApp opens immediately so you can attach and send your CV directly there.',
+  heading = 'Send Your Details & CV via WhatsApp or Email',
+  subheading = 'Fill your quick profile details below and choose WhatsApp or Email — attach and send your CV directly to our recruitment desk.',
   compact = false,
   onSubmitted,
 }: QuickSendCvWidgetProps) {
@@ -42,6 +42,9 @@ export function QuickSendCvWidget({
   const [experience, setExperience] = useState('');
   const [formError, setFormError] = useState('');
   const [redirectUrl, setRedirectUrl] = useState('');
+  const [mailtoUrl, setMailtoUrl] = useState('');
+  const [gmailUrl, setGmailUrl] = useState('');
+  const [activeChannel, setActiveChannel] = useState<'whatsapp' | 'email'>('whatsapp');
   const [syncMessage, setSyncMessage] = useState('');
 
   useEffect(() => {
@@ -49,9 +52,11 @@ export function QuickSendCvWidget({
     setIndustry(defaultIndustry);
     setRole(defaultRole);
     setRedirectUrl('');
+    setMailtoUrl('');
+    setGmailUrl('');
     setFormError('');
     setSyncMessage('');
-  }, [defaultCity, defaultIndustry, defaultRole, jobId]);
+  }, [defaultCity, defaultIndustry, defaultRole]);
 
   useEffect(() => {
     if (!profile && !user) return;
@@ -60,43 +65,41 @@ export function QuickSendCvWidget({
     setCity((prev) => prev || profile?.city || '');
   }, [profile, user]);
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  function validateAndBuildInput() {
     setFormError('');
     setSyncMessage('');
 
     if (!isNonBlank(candidateName, 2)) {
       setFormError('Please enter your full name (at least 2 characters).');
-      return;
+      return null;
     }
     if (!hasValidPhoneDigits(phone)) {
       setFormError('Please enter a valid 10-digit mobile or WhatsApp number.');
-      return;
+      return null;
     }
     if (!isNonBlank(city, 2)) {
       setFormError('Please enter your current or preferred work city.');
-      return;
+      return null;
     }
 
-    const cleanInput = {
+    return {
       candidateName: candidateName.trim(),
       phone: phone.trim(),
       city: city.trim(),
       industry: industry || undefined,
       role: role.trim() || undefined,
       experience: experience.trim() || undefined,
-      jobId,
     };
+  }
 
-    const url = buildSendCvWhatsAppUrl(cleanInput);
-    setRedirectUrl(url);
-    window.open(url, '_blank', 'noopener,noreferrer');
-
+  function persistProfile(cleanInput: NonNullable<ReturnType<typeof validateAndBuildInput>>, channel: 'whatsapp' | 'email') {
     setSyncMessage('Saving details to LDR Portal...');
-    void saveCandidateApplication(cleanInput).then((res) => {
+    void saveCandidateApplication(cleanInput, channel).then((res) => {
       if (res.saved) {
         setSyncMessage(
-          'Details saved to LDR Portal! Please send your CV file in the opened WhatsApp chat.',
+          channel === 'whatsapp'
+            ? 'Details saved to LDR Portal! Please attach and send your CV file in the opened WhatsApp chat.'
+            : 'Details saved to LDR Portal! Please attach your CV file in your opened email draft and hit Send.',
         );
         onSubmitted?.();
       } else {
@@ -105,12 +108,46 @@ export function QuickSendCvWidget({
     });
   }
 
-  const instantWaHref = buildSendCvWhatsAppUrl({
+  function handleWhatsAppSubmit(e: FormEvent) {
+    e.preventDefault();
+    const cleanInput = validateAndBuildInput();
+    if (!cleanInput) return;
+
+    const wa = buildSendCvWhatsAppUrl(cleanInput);
+    const mail = buildSendCvMailtoUrl(cleanInput);
+    const gmail = buildSendCvGmailUrl(cleanInput);
+    setActiveChannel('whatsapp');
+    setRedirectUrl(wa);
+    setMailtoUrl(mail);
+    setGmailUrl(gmail);
+
+    window.open(wa, '_blank', 'noopener,noreferrer');
+    persistProfile(cleanInput, 'whatsapp');
+  }
+
+  function handleEmailSubmit() {
+    const cleanInput = validateAndBuildInput();
+    if (!cleanInput) return;
+
+    const wa = buildSendCvWhatsAppUrl(cleanInput);
+    const mail = buildSendCvMailtoUrl(cleanInput);
+    const gmail = buildSendCvGmailUrl(cleanInput);
+    setActiveChannel('email');
+    setRedirectUrl(wa);
+    setMailtoUrl(mail);
+    setGmailUrl(gmail);
+
+    window.location.href = mail;
+    persistProfile(cleanInput, 'email');
+  }
+
+  const instantContext = {
     role: role.trim() || defaultRole || undefined,
     industry: industry || defaultIndustry || undefined,
     city: city.trim() || defaultCity || undefined,
-    jobId,
-  });
+  };
+  const instantWaHref = buildSendCvWhatsAppUrl(instantContext);
+  const instantMailHref = buildSendCvMailtoUrl(instantContext);
 
   return (
     <div
@@ -134,7 +171,7 @@ export function QuickSendCvWidget({
             marginBottom: 6,
           }}
         >
-          <MessageCircle size={14} /> Job Seekers • Instant WhatsApp Desk
+          <MessageCircle size={14} /> Job Seekers • Instant WhatsApp &amp; Email CV Desk
         </span>
         <h3
           style={{
@@ -149,7 +186,7 @@ export function QuickSendCvWidget({
       </div>
 
       <form
-        onSubmit={handleSubmit}
+        onSubmit={handleWhatsAppSubmit}
         style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
       >
         <div
@@ -270,7 +307,8 @@ export function QuickSendCvWidget({
             color: 'var(--text-secondary)',
           }}
         >
-          No file upload required here — tap <strong style={{ color: '#25D366' }}>Send CV to WhatsApp</strong> below to send these details and attach your CV directly inside WhatsApp.
+          No file upload required here — tap <strong style={{ color: '#25D366' }}>Send CV to WhatsApp</strong> or{' '}
+          <strong style={{ color: '#93C5FD' }}>Send CV via Email</strong> below to attach and send your CV directly to our team.
         </div>
 
         {formError && (
@@ -312,6 +350,21 @@ export function QuickSendCvWidget({
             </span>
           </button>
 
+          <button
+            type="button"
+            onClick={handleEmailSubmit}
+            className="ldr-pill-btn variant-email"
+            style={{ flex: compact ? '1 1 100%' : '0 0 auto' }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Mail size={15} />
+              <span>Send CV via Email</span>
+            </span>
+            <span className="ldr-pill-circle">
+              <Send size={15} />
+            </span>
+          </button>
+
           <a
             href={SITE_CONFIG.primaryCallHref}
             className="ldr-pill-btn variant-call is-compact"
@@ -338,14 +391,21 @@ export function QuickSendCvWidget({
           }}
         >
           <span>
-            Prefer zero typing?{' '}
+            1-Click Instant:{' '}
             <a
               href={instantWaHref}
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: '#25D366', fontWeight: 700, textDecoration: 'underline' }}
             >
-              1-Click Send CV to WhatsApp
+              WhatsApp CV
+            </a>
+            {' • '}
+            <a
+              href={instantMailHref}
+              style={{ color: '#93C5FD', fontWeight: 700, textDecoration: 'underline' }}
+            >
+              Email CV ({SITE_CONFIG.email})
             </a>
           </span>
           <span>
@@ -354,27 +414,41 @@ export function QuickSendCvWidget({
               to="/candidate-registration-policy"
               style={{ color: 'var(--gold)', textDecoration: 'underline' }}
             >
-              Candidate Policy
+              Candidate Rules
             </Link>
             .
           </span>
         </div>
 
-        {redirectUrl && (
+        {(redirectUrl || mailtoUrl) && (
           <div
             role="status"
             style={{
-              background: 'rgba(37, 211, 102, 0.12)',
-              border: '1px solid rgba(37, 211, 102, 0.45)',
+              background:
+                activeChannel === 'whatsapp'
+                  ? 'rgba(37, 211, 102, 0.12)'
+                  : 'rgba(59, 130, 246, 0.14)',
+              border:
+                activeChannel === 'whatsapp'
+                  ? '1px solid rgba(37, 211, 102, 0.45)'
+                  : '1px solid rgba(96, 165, 250, 0.5)',
               borderRadius: 10,
               padding: '12px 14px',
               fontSize: 13.5,
               color: '#FFFFFF',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#25D366' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                fontWeight: 700,
+                color: activeChannel === 'whatsapp' ? '#25D366' : '#93C5FD',
+              }}
+            >
               <CheckCircle2 size={16} />
-              WhatsApp Chat Ready!
+              {activeChannel === 'whatsapp' ? 'WhatsApp Chat Ready!' : 'Email CV Draft Ready!'}
             </div>
             {syncMessage && (
               <p style={{ margin: '6px 0 4px', fontSize: 12.5, color: 'var(--gold)', fontWeight: 700 }}>
@@ -382,16 +456,39 @@ export function QuickSendCvWidget({
               </p>
             )}
             <p style={{ margin: '6px 0 8px', fontSize: 13, color: 'var(--text-secondary)' }}>
-              If WhatsApp did not open automatically in a new tab, tap below and attach your CV directly in the chat:
+              Attach your CV file in your opened{' '}
+              {activeChannel === 'whatsapp' ? 'WhatsApp chat' : 'email client'}, or use the direct links below:
             </p>
-            <a
-              href={redirectUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: '#25D366', fontWeight: 800, textDecoration: 'underline' }}
-            >
-              Send CV to WhatsApp (+91 89559 63097) →
-            </a>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }}>
+              {redirectUrl && (
+                <a
+                  href={redirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#25D366', fontWeight: 800, textDecoration: 'underline' }}
+                >
+                  WhatsApp ({SITE_CONFIG.primaryCallDisplay}) →
+                </a>
+              )}
+              {mailtoUrl && (
+                <a
+                  href={mailtoUrl}
+                  style={{ color: '#93C5FD', fontWeight: 800, textDecoration: 'underline' }}
+                >
+                  Open Email App ({SITE_CONFIG.email}) →
+                </a>
+              )}
+              {gmailUrl && (
+                <a
+                  href={gmailUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--gold)', fontWeight: 800, textDecoration: 'underline' }}
+                >
+                  Compose in Gmail Web →
+                </a>
+              )}
+            </div>
           </div>
         )}
       </form>

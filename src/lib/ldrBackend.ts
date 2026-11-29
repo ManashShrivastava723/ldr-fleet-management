@@ -12,7 +12,6 @@ import {
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -21,7 +20,6 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import { JOB_OPENINGS, type JobOpening } from '../data/jobs';
 import { auth, db } from './firebase';
 
 export type PortalRole = 'employee' | 'employer';
@@ -65,12 +63,6 @@ export interface EmployerMandateRecord {
   requirement: string;
   status: string;
   createdAtMs: number;
-}
-
-export interface LiveJobOpening extends JobOpening {
-  firestoreDocId?: string;
-  employerUid?: string;
-  createdAtMs?: number;
 }
 
 export interface SaveResult {
@@ -206,15 +198,17 @@ export async function logoutPortalUser(): Promise<void> {
   await signOut(auth);
 }
 
-export async function saveCandidateApplication(input: {
-  candidateName: string;
-  phone: string;
-  city: string;
-  industry?: string;
-  role?: string;
-  experience?: string;
-  jobId?: string;
-}): Promise<SaveResult> {
+export async function saveCandidateApplication(
+  input: {
+    candidateName: string;
+    phone: string;
+    city: string;
+    industry?: string;
+    role?: string;
+    experience?: string;
+  },
+  channel: 'whatsapp' | 'email' = 'whatsapp',
+): Promise<SaveResult> {
   const currentUser = auth.currentUser;
 
   try {
@@ -225,11 +219,14 @@ export async function saveCandidateApplication(input: {
       phone: input.phone.trim(),
       city: input.city.trim(),
       industry: input.industry?.trim() || 'General',
-      role: input.role?.trim() || 'General Opening',
+      role: input.role?.trim() || 'General Role Inquiry',
       experience: input.experience?.trim() || 'Not specified',
-      jobId: input.jobId?.trim() || 'DIRECT-CV',
-      status: 'Redirected to WhatsApp to Send CV',
-      source: 'web-quick-cv',
+      jobId: 'DIRECT-CV',
+      status:
+        channel === 'email'
+          ? 'Redirected to Email to Send CV'
+          : 'Redirected to WhatsApp to Send CV',
+      source: channel === 'email' ? 'web-quick-cv-email' : 'web-quick-cv-whatsapp',
       createdAtMs: Date.now(),
       createdAt: serverTimestamp(),
     });
@@ -257,7 +254,7 @@ export async function fetchMyCandidateApplications(
       phone: String(data.phone ?? ''),
       city: String(data.city ?? ''),
       industry: String(data.industry ?? 'General'),
-      role: String(data.role ?? 'General Opening'),
+      role: String(data.role ?? 'General Role Inquiry'),
       experience: String(data.experience ?? ''),
       jobId: String(data.jobId ?? 'DIRECT-CV'),
       status: String(data.status ?? 'Submitted'),
@@ -346,123 +343,5 @@ export async function saveContactInquiry(input: {
     return { saved: true, id: docRef.id };
   } catch (err) {
     return { saved: false, warning: mapFirebaseError(err) };
-  }
-}
-
-function slugifyJob(title: string, city: string): string {
-  const base = `${title}-${city}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 64);
-  return `${base}-${Date.now().toString(36)}`;
-}
-
-export async function publishEmployerJob(input: {
-  title: string;
-  sectorLabel: string;
-  industrySlug: string;
-  companyDisplay: string;
-  jobType: JobOpening['jobType'];
-  city: string;
-  state: string;
-  experience: string;
-  vacancies: string;
-  salaryRange: string;
-  eligibilityType: string;
-  shortSummary: string;
-  overview: string;
-  responsibilities: string[];
-  requirements: string[];
-}): Promise<LiveJobOpening> {
-  const user = auth.currentUser;
-  if (!user) {
-    throw new Error('Please sign in as an Employer before posting a job opening.');
-  }
-
-  const refCode = `LDR-${Math.floor(200 + Math.random() * 799)}`;
-  const slug = slugifyJob(input.title, input.city);
-  const nowMs = Date.now();
-
-  const payload = {
-    id: refCode,
-    slug,
-    title: input.title.trim(),
-    sectorLabel: input.sectorLabel,
-    industrySlug: input.industrySlug,
-    companyDisplay: input.companyDisplay.trim() || 'LDR Fleet Client Mandate',
-    jobType: input.jobType,
-    city: input.city.trim(),
-    state: input.state.trim() || 'India',
-    experience: input.experience.trim() || '1–3 Years',
-    vacancies: input.vacancies.trim() || '01',
-    salaryRange: input.salaryRange.trim() || 'Competitive / As per industry',
-    eligibilityType: input.eligibilityType.trim() || 'Relevant Qualification & KYC',
-    isNew: true,
-    shortSummary: input.shortSummary.trim(),
-    overview: input.overview.trim() || input.shortSummary.trim(),
-    responsibilities: input.responsibilities.filter((r) => r.trim().length > 0),
-    requirements: input.requirements.filter((r) => r.trim().length > 0),
-    employerUid: user.uid,
-    createdAtMs: nowMs,
-    createdAt: serverTimestamp(),
-  };
-
-  const docRef = await addDoc(collection(db, 'jobs'), payload);
-  return {
-    ...payload,
-    firestoreDocId: docRef.id,
-  };
-}
-
-export async function deleteEmployerJob(firestoreDocId: string): Promise<void> {
-  await deleteDoc(doc(db, 'jobs', firestoreDocId));
-}
-
-export async function fetchLiveJobOpenings(): Promise<LiveJobOpening[]> {
-  try {
-    const snap = await getDocs(collection(db, 'jobs'));
-    const liveJobs: LiveJobOpening[] = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        firestoreDocId: d.id,
-        employerUid: data.employerUid ? String(data.employerUid) : undefined,
-        id: String(data.id ?? d.id.slice(0, 8).toUpperCase()),
-        slug: String(data.slug ?? d.id),
-        title: String(data.title ?? 'Untitled Opening'),
-        sectorLabel: String(data.sectorLabel ?? 'Transportation & Logistics'),
-        industrySlug: String(data.industrySlug ?? 'transportation-logistics'),
-        companyDisplay: String(data.companyDisplay ?? 'LDR Fleet Client Mandate'),
-        jobType:
-          data.jobType === 'Shift / Operations' ||
-          data.jobType === 'Contract / Project' ||
-          data.jobType === 'Advisory Info'
-            ? data.jobType
-            : 'Full Time',
-        city: String(data.city ?? 'Delhi NCR'),
-        state: String(data.state ?? 'India'),
-        experience: String(data.experience ?? '1–3 Years'),
-        vacancies: String(data.vacancies ?? '01'),
-        salaryRange: String(data.salaryRange ?? 'Competitive'),
-        eligibilityType: String(data.eligibilityType ?? 'Relevant Qualification'),
-        isNew: data.isNew !== false,
-        shortSummary: String(data.shortSummary ?? ''),
-        overview: String(data.overview ?? data.shortSummary ?? ''),
-        responsibilities: Array.isArray(data.responsibilities)
-          ? data.responsibilities.map(String)
-          : [],
-        requirements: Array.isArray(data.requirements)
-          ? data.requirements.map(String)
-          : [],
-        createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
-      };
-    });
-
-    liveJobs.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
-    const liveSlugs = new Set(liveJobs.map((j) => j.slug));
-    const staticFallback = JOB_OPENINGS.filter((j) => !liveSlugs.has(j.slug));
-    return [...liveJobs, ...staticFallback];
-  } catch {
-    return JOB_OPENINGS;
   }
 }

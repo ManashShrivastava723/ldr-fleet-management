@@ -2,18 +2,24 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Award,
   Briefcase,
   Building2,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   Cpu,
+  FileBadge2,
   FileCheck2,
   Landmark,
+  Mail,
   MapPin,
   MessageCircle,
   PhoneCall,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   UserCheck,
   Users,
@@ -22,12 +28,14 @@ import {
 import {
   CallNowButton,
   PillRouteButton,
+  SendCvEmailButton,
   SendCvWhatsAppButton,
   WhatsAppDirectButton,
 } from '../components/ActionButtons';
 import { CircularGauge } from '../components/CircularGauge';
 import { QuickSendCvWidget } from '../components/QuickSendCvWidget';
 import { INDUSTRIES_LIST } from '../data/industries';
+import { POLICY_DOCUMENTS } from '../data/policies';
 import {
   NATIONWIDE_PILLARS,
   PROCESS_VARIATION_NOTE,
@@ -38,30 +46,69 @@ import {
 import { SERVICES_LIST, type ServiceItem } from '../data/services';
 import {
   SITE_CONFIG,
+  buildEmployerMailtoUrl,
   buildEmployerWhatsAppUrl,
   buildGeneralWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
-import { useJobOpenings } from '../hooks/useJobOpenings';
 import { saveEmployerMandate } from '../lib/ldrBackend';
 
 const HERO_SLIDES = [
   {
     id: 'slide-1',
-    image: '/images/hero-careers.jpg',
-    chip: 'Private Recruitment • Selected Gov-Sector Job Info • Nationwide Reach',
+    image: '/images/hero-office-lounge.jpg',
+    objectPosition: 'center center',
+    badge: 'LDR Fleet Management • Official Office & Reception',
+    caption: 'Registered Head Office Coordination • Burari, North Delhi & IMT Manesar',
+    chip: 'ISO 9001:2015 Certified • GST & MSME Registered • Pan-India Reach',
     title: 'Connecting Talent with Opportunities Across India',
     description:
-      'LDR Fleet Management empowers job seekers and corporate teams with transparent private-sector hiring, skilled workforce mobilization, and reliable interview coordination.',
+      'Redefining logistics and workforce solutions — empowering businesses and job seekers with transparent recruitment, skilled manpower, and reliable onboarding.',
   },
   {
     id: 'slide-2',
-    image: '/images/hero-operations.jpg',
-    chip: 'Career Opportunities • Workforce Solutions',
+    image: '/images/hero-workforce-team.jpg',
+    objectPosition: 'center top',
+    badge: 'Hire Empower | Manage Efficiently | Grow Together',
+    caption: 'Skilled, Semi-Skilled, Fleet Drivers, Technical & Corporate Workforce',
+    chip: 'Private Recruitment • Selected Gov-Sector Job Info • 14+ Industries',
     title: 'Supporting Businesses with the Right Workforce',
     description:
-      'From logistics and fleet operations to manufacturing, engineering, IT, and administrative staffing — reach our North Delhi (Burari) and Manesar (Gurugram) desks on WhatsApp or Call.',
+      'From logistics, fleet mobility, and parking management to manufacturing, engineering, IT, and retail — send your CV via WhatsApp or Email, or call +91 93198 73780.',
+  },
+  {
+    id: 'slide-3',
+    image: '/images/hero-team-meeting.jpg',
+    objectPosition: 'center center',
+    badge: 'Team Meeting • Plan • Discuss • Grow',
+    caption: 'Structured Candidate Screening, Interview Scheduling & Client Alignment',
+    chip: 'End-to-End Workforce Mobility & Corporate Staffing',
+    title: 'Structured Hiring from Requirement to Joining',
+    description:
+      'Our coordinators align candidate qualifications, trade competencies, and documentation directly with verified employer requirements across India.',
+  },
+  {
+    id: 'slide-4',
+    image: '/images/hero-office-entrance.jpg',
+    objectPosition: 'center center',
+    badge: 'Drive • Manage • Grow',
+    caption: 'Compliant Recruitment & Manpower Supply Solutions Since 2021',
+    chip: 'Delhi Dept. of Labour & ISO 9001:2015 Compliant',
+    title: "Let's Build a Stronger Workforce Together",
+    description:
+      'Together, for a connected, skilled and prosperous India — reliable private-sector placements and transparent government-sector vacancy awareness.',
+  },
+  {
+    id: 'slide-5',
+    image: '/images/hero-aviation-fleet.jpg',
+    objectPosition: 'center center',
+    badge: 'Nationwide Operations & Mobility Reach',
+    caption: 'Connecting Talent & Fleet Operations Across Major Indian Hubs',
+    chip: 'Pan-India Candidate Outreach • Multi-State Coordination',
+    title: 'Pan-India Recruitment & Operations Reach',
+    description:
+      'Delivering dependable workforce mobilization, commercial transport staffing, and operational recruitment across metro and industrial corridors.',
   },
 ];
 
@@ -88,6 +135,7 @@ function ServiceIcon({ name }: { name: ServiceItem['iconName'] }) {
 
 export function HomePage() {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
 
   // Quick Employer Mandate-to-WhatsApp state
   const [empCompany, setEmpCompany] = useState('');
@@ -98,15 +146,16 @@ export function HomePage() {
   const [empHeadcount, setEmpHeadcount] = useState('');
   const [empError, setEmpError] = useState('');
   const [empWaLink, setEmpWaLink] = useState('');
+  const [empMailLink, setEmpMailLink] = useState('');
   const [empSavedNote, setEmpSavedNote] = useState('');
-  const { jobs } = useJobOpenings();
 
   useEffect(() => {
+    if (isHeroPaused) return;
     const timer = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 6500);
+    }, 5500);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isHeroPaused]);
 
   function handleEmployerSubmit(e: FormEvent) {
     e.preventDefault();
@@ -140,7 +189,9 @@ export function HomePage() {
     };
 
     const url = buildEmployerWhatsAppUrl(mandateInput);
+    const mailUrl = buildEmployerMailtoUrl(mandateInput);
     setEmpWaLink(url);
+    setEmpMailLink(mailUrl);
     window.open(url, '_blank', 'noopener,noreferrer');
 
     void saveEmployerMandate(mandateInput).then((res) => {
@@ -151,41 +202,120 @@ export function HomePage() {
   }
 
   const currentHero = HERO_SLIDES[activeSlide];
-  const featuredJobs = jobs.slice(0, 6);
 
   return (
     <>
-      {/* 1. HERO CAROUSEL */}
-      <section className="ldr-hero" aria-label="Featured Recruitment Highlights">
+      {/* 1. HERO AUTO-SLIDESHOW (CURATED PDF PHOTOS) */}
+      <section
+        className="ldr-hero"
+        aria-label="Featured Recruitment Highlights"
+        onMouseEnter={() => setIsHeroPaused(true)}
+        onMouseLeave={() => setIsHeroPaused(false)}
+      >
         <div
           className="ldr-hero-bg"
           style={{ backgroundImage: `url(${currentHero.image})` }}
         />
         <div className="ldr-hero-overlay" />
+
         <div className="ldr-container">
-          <div className="ldr-hero-content">
-            <span className="ldr-hero-chip">
-              <Sparkles size={14} />
-              <span>{currentHero.chip}</span>
-            </span>
-            <h1 className="ldr-hero-title">{currentHero.title}</h1>
-            <p className="ldr-hero-desc">{currentHero.description}</p>
-            <div className="ldr-hero-cta-row">
-              <SendCvWhatsAppButton label="Send CV to WhatsApp" />
-              <CallNowButton variant="gold" />
-              <PillRouteButton
-                to="/opening-jobs"
-                label="Explore Openings"
-                variant="outline-light"
-              />
+          <div className="ldr-hero-grid">
+            <div className="ldr-hero-content">
+              <span className="ldr-hero-chip">
+                <Sparkles size={14} />
+                <span>{currentHero.chip}</span>
+              </span>
+              <h1 className="ldr-hero-title">{currentHero.title}</h1>
+              <p className="ldr-hero-desc">{currentHero.description}</p>
+              <div className="ldr-hero-cta-row">
+                <SendCvWhatsAppButton label="Send CV to WhatsApp" />
+                <SendCvEmailButton label="Send CV via Email" />
+                <CallNowButton variant="gold" />
+                <PillRouteButton
+                  to="/services"
+                  label="Explore Solutions"
+                  variant="outline-light"
+                />
+              </div>
+              <div className="ldr-hero-highlights">
+                <span className="ldr-hero-highlight-item">ISO 9001:2015 Certified</span>
+                <span className="ldr-hero-highlight-item">14+ Industry Verticals</span>
+                <span className="ldr-hero-highlight-item">Pan-India Hiring Reach</span>
+                <span className="ldr-hero-highlight-item">GST &amp; MSME Registered</span>
+              </div>
             </div>
-            <div className="ldr-hero-highlights">
-              <span className="ldr-hero-highlight-item">14+ Industry Verticals</span>
-              <span className="ldr-hero-highlight-item">Pan-India Hiring Reach</span>
-              <span className="ldr-hero-highlight-item">North Delhi &amp; IMT Manesar Hubs</span>
+
+            <div className="ldr-hero-stage" aria-roledescription="carousel">
+              {HERO_SLIDES.map((slide, idx) => (
+                <figure
+                  key={slide.id}
+                  className={`ldr-hero-slide ${activeSlide === idx ? 'is-active' : ''}`}
+                  aria-hidden={activeSlide !== idx}
+                >
+                  <img
+                    src={slide.image}
+                    alt={`${slide.badge} — ${slide.caption}`}
+                    style={{ objectPosition: slide.objectPosition }}
+                  />
+                  <figcaption className="ldr-hero-slide-caption">
+                    <div>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          color: 'var(--gold)',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.07em',
+                          marginBottom: 2,
+                        }}
+                      >
+                        {slide.badge}
+                      </span>
+                      <span style={{ fontSize: 13.5, color: '#FFFFFF', fontWeight: 600 }}>
+                        {slide.caption}
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: 'var(--gold)',
+                        background: 'rgba(11, 20, 36, 0.8)',
+                        border: '1px solid var(--gold-border)',
+                        borderRadius: 999,
+                        padding: '3px 10px',
+                        flexShrink: 0,
+                      }}
+                    >
+                      0{idx + 1} / 0{HERO_SLIDES.length}
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+
+              <button
+                type="button"
+                className="ldr-hero-nav-btn is-prev"
+                aria-label="Previous Slide"
+                onClick={() =>
+                  setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+                }
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                type="button"
+                className="ldr-hero-nav-btn is-next"
+                aria-label="Next Slide"
+                onClick={() => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
+              >
+                <ChevronRight size={20} />
+              </button>
             </div>
           </div>
         </div>
+
         <div className="ldr-hero-controls">
           {HERO_SLIDES.map((s, index) => (
             <button
@@ -209,8 +339,9 @@ export function HomePage() {
             </h2>
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
-              Recruitment support for employers and transparent employment
-              information for job seekers across India.
+              Recruitment support for employers, workforce mobility &amp; parking
+              management capabilities, and transparent employment information for
+              job seekers across India.
             </p>
           </div>
 
@@ -257,18 +388,18 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. DUAL ACTION PROMO: CANDIDATE SEND CV ON WHATSAPP & EMPLOYER HIRING DESK */}
+      {/* 3. DUAL ACTION PROMO: CANDIDATE SEND CV (WHATSAPP + EMAIL) & EMPLOYER HIRING DESK */}
       <section className="ldr-section-band" id="send-cv-whatsapp">
         <div className="ldr-container">
           <div className="ldr-section-head is-center">
             <span className="ldr-eyebrow">Direct Action Desks</span>
             <h2 className="ldr-section-title">
-              Send Your Details &amp; CV to WhatsApp or Request Workforce
+              Send Your CV via WhatsApp or Email — Or Request Workforce
             </h2>
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
-              Fast, human-assisted coordination through our official WhatsApp and
-              recruitment phone lines.
+              Fast, human-assisted coordination through our official WhatsApp,
+              direct Email ({SITE_CONFIG.email}), and recruitment phone line ({SITE_CONFIG.primaryCallDisplay}).
             </p>
           </div>
 
@@ -295,15 +426,13 @@ export function HomePage() {
                       marginBottom: 6,
                     }}
                   >
-                    <Building2 size={14} /> For Employers • Corporate Staffing
+                    <Building2 size={14} /> LDR Employer • End-to-End Workforce Mobility
                   </span>
                   <h3 style={{ fontSize: 24, marginBottom: 8 }}>
                     Looking for Workforce Sourcing?
                   </h3>
                   <p style={{ fontSize: 14.5, marginBottom: 0 }}>
-                    Share your hiring mandate below to connect directly with our
-                    North Delhi &amp; Manesar employer coordination desk on WhatsApp
-                    or telephone.
+                    {SITE_CONFIG.employerSummary}
                   </p>
                 </div>
 
@@ -366,7 +495,7 @@ export function HomePage() {
                         type="text"
                         required
                         className="ldr-input"
-                        placeholder="e.g., IMT Manesar, Burari"
+                        placeholder="e.g., Delhi NCR, IMT Manesar"
                         value={empCity}
                         onChange={(e) => setEmpCity(e.target.value)}
                       />
@@ -443,12 +572,32 @@ export function HomePage() {
                     </button>
 
                     <a
-                      href={SITE_CONFIG.phones[1].telHref}
+                      href={buildEmployerMailtoUrl({
+                        companyName: empCompany.trim() || undefined,
+                        contactName: empName.trim() || undefined,
+                        phone: empPhone.trim() || undefined,
+                        city: empCity.trim() || undefined,
+                        sector: empSector || undefined,
+                        headcount: empHeadcount.trim() || undefined,
+                      })}
+                      className="ldr-pill-btn variant-email is-compact"
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Mail size={14} />
+                        <span>Email Desk</span>
+                      </span>
+                      <span className="ldr-pill-circle">
+                        <Send size={13} />
+                      </span>
+                    </a>
+
+                    <a
+                      href={SITE_CONFIG.primaryCallHref}
                       className="ldr-pill-btn variant-call is-compact"
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                         <PhoneCall size={14} />
-                        <span>Call {SITE_CONFIG.phones[1].raw}</span>
+                        <span>Call {SITE_CONFIG.primaryCallDisplay}</span>
                       </span>
                       <span className="ldr-pill-circle">
                         <PhoneCall size={14} />
@@ -468,7 +617,7 @@ export function HomePage() {
                     {SITE_CONFIG.phones.map((p, idx) => (
                       <span key={p.raw}>
                         <a href={p.telHref} style={{ color: '#FFFFFF', fontWeight: 700 }}>
-                          {p.raw}
+                          {p.display}
                         </a>
                         {idx < SITE_CONFIG.phones.length - 1 ? ' • ' : ''}
                       </span>
@@ -496,6 +645,17 @@ export function HomePage() {
                       >
                         Open WhatsApp Employer Chat →
                       </a>
+                      {empMailLink && (
+                        <>
+                          {' • '}
+                          <a
+                            href={empMailLink}
+                            style={{ color: '#93C5FD', fontWeight: 800, textDecoration: 'underline' }}
+                          >
+                            Send via Email →
+                          </a>
+                        </>
+                      )}
                     </div>
                   )}
                 </form>
@@ -505,7 +665,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4. WHO WE ARE & 14 INDUSTRIES BAND (Reference #0c428d equivalent -> Deep Navy) */}
+      {/* 4. WHO WE ARE & 14 INDUSTRIES BAND */}
       <section className="ldr-section-deep">
         <div className="ldr-container">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 28 }}>
@@ -573,6 +733,7 @@ export function HomePage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <PillRouteButton to="/industries" label="Explore All 14 Industries" />
                 <SendCvWhatsAppButton label="Send CV to WhatsApp" />
+                <SendCvEmailButton label="Send CV via Email" />
                 <CallNowButton />
               </div>
             </div>
@@ -654,7 +815,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 6. AREA OF SERVICE — CAREERS & RECRUITMENT ACROSS INDIA (PDF PAGE 7) */}
+      {/* 6. AREA OF SERVICE — CAREERS & RECRUITMENT ACROSS INDIA (PDF PAGE 7 & PAGE 10) */}
       <section className="ldr-section-band">
         <div className="ldr-container">
           <div className="ldr-section-head is-center">
@@ -664,9 +825,52 @@ export function HomePage() {
             </h2>
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
-              Private-sector jobs • Selected government-sector opportunities •
+              Private-sector opportunities • Selected government-sector job info •
               National outreach
             </p>
+          </div>
+
+          <div
+            style={{
+              maxWidth: 1020,
+              margin: '0 auto 28px',
+              borderRadius: 18,
+              overflow: 'hidden',
+              border: '2px solid var(--gold-border)',
+              boxShadow: 'var(--shadow-card)',
+              position: 'relative',
+            }}
+          >
+            <img
+              src="/images/pan-india-heritage.jpg"
+              alt="Pan-India Recruitment Reach Across Major States and Cities"
+              style={{
+                width: '100%',
+                maxHeight: 280,
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+            <div
+              style={{
+                background: 'rgba(11, 20, 36, 0.88)',
+                borderTop: '1px solid var(--gold-border)',
+                padding: '12px 18px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10,
+                fontSize: 13.5,
+              }}
+            >
+              <span style={{ color: 'var(--gold)', fontWeight: 800 }}>
+                {SITE_CONFIG.motto}
+              </span>
+              <span style={{ color: '#FFFFFF' }}>
+                Select a city hub below to send your CV directly via WhatsApp or Email
+              </span>
+            </div>
           </div>
 
           <div
@@ -701,9 +905,9 @@ export function HomePage() {
               return (
                 <Link
                   key={city}
-                  to={`/opening-jobs?q=${encodeURIComponent(queryCity)}`}
+                  to={`/contact?city=${encodeURIComponent(queryCity)}`}
                   className="ldr-city-chip"
-                  title={`Explore openings in ${city}`}
+                  title={`Send CV or enquire for ${city}`}
                 >
                   {city}
                 </Link>
@@ -736,147 +940,164 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 7. CURRENT JOB OPENINGS (Reference 2-col Jobs Feed with Send CV on WhatsApp) */}
+      {/* 7. STATUTORY CREDENTIALS, REGISTRATIONS & WEBSITE RULES (PDF PAGES 11-14) */}
       <section className="ldr-section">
         <div className="ldr-container">
           <div className="ldr-section-head is-center">
-            <span className="ldr-eyebrow">Current Opportunities</span>
-            <h2 className="ldr-section-title">Featured Job Openings</h2>
+            <span className="ldr-eyebrow">Verified Registrations &amp; Website Rules</span>
+            <h2 className="ldr-section-title">
+              Statutory Credentials &amp; Compliance Framework
+            </h2>
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
-              Representative mandates across our partner industries. Tap{' '}
-              <strong style={{ color: '#25D366' }}>Send CV to WhatsApp</strong>{' '}
-              on any role to apply directly.
+              Officially registered, ISO 9001:2015 certified, and governed by clear
+              candidate and employer transparency rules.
             </p>
-          </div>
-
-          <div className="ldr-jobs-grid">
-            {featuredJobs.map((job) => (
-              <article key={job.id} className="ldr-job-card">
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      flexWrap: 'wrap',
-                      marginBottom: 10,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      {job.isNew && <span className="ldr-badge-new">NEW</span>}
-                      <span className="ldr-badge-type">{job.jobType}</span>
-                    </div>
-                    <span style={{ fontSize: 12.5, color: 'var(--text-muted)', fontWeight: 700 }}>
-                      Ref: {job.id}
-                    </span>
-                  </div>
-
-                  <h3 style={{ fontSize: 20, marginBottom: 6 }}>
-                    <Link
-                      to={`/job/${job.slug}`}
-                      style={{ color: '#FFFFFF' }}
-                    >
-                      {job.title}
-                    </Link>
-                  </h3>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '6px 14px',
-                      fontSize: 13.5,
-                      color: 'var(--gold)',
-                      fontWeight: 600,
-                      marginBottom: 10,
-                    }}
-                  >
-                    <span>{job.sectorLabel}</span>
-                    <span>•</span>
-                    <span>{job.city}</span>
-                    <span>•</span>
-                    <span>Exp: {job.experience}</span>
-                  </div>
-
-                  <p style={{ fontSize: 14, marginBottom: 0 }}>{job.shortSummary}</p>
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    paddingTop: 14,
-                    borderTop: '1px solid var(--border-navy)',
-                  }}
-                >
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    <SendCvWhatsAppButton
-                      compact={true}
-                      label="Send CV to WhatsApp"
-                      cvContext={{
-                        role: job.title,
-                        city: job.city,
-                        industry: job.sectorLabel,
-                        jobId: job.id,
-                      }}
-                    />
-                    <a
-                      href={SITE_CONFIG.primaryCallHref}
-                      className="ldr-pill-btn variant-call is-compact"
-                    >
-                      <span>Call HR</span>
-                      <span className="ldr-pill-circle">
-                        <PhoneCall size={13} />
-                      </span>
-                    </a>
-                  </div>
-
-                  <Link
-                    to={`/job/${job.slug}`}
-                    className="ldr-link-arrow"
-                    style={{ color: 'var(--gold)' }}
-                  >
-                    <span>Full Details</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </article>
-            ))}
           </div>
 
           <div
             style={{
-              display: 'flex',
-              justifyContent: 'center',
-              flexWrap: 'wrap',
-              gap: 14,
-              marginTop: 34,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
+              gap: 20,
+              marginBottom: 30,
             }}
           >
-            <PillRouteButton to="/opening-jobs" label="View All Openings" />
-            <SendCvWhatsAppButton label="Send CV to WhatsApp" />
+            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <Award size={22} color="#D4AF4A" />
+                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
+                  ISO 9001:2015 Certified
+                </h3>
+              </div>
+              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
+                Cert. No: {SITE_CONFIG.registrations.isoCertificateNo}
+              </p>
+              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
+                IAF &amp; EGAC Accredited QMS ({SITE_CONFIG.registrations.isoIssueDate} to{' '}
+                {SITE_CONFIG.registrations.isoExpiryDate}). Scope:{' '}
+                {SITE_CONFIG.registrations.isoScope}.
+              </p>
+            </div>
+
+            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <FileBadge2 size={22} color="#D4AF4A" />
+                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
+                  GST Registered (REG-06)
+                </h3>
+              </div>
+              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
+                GSTIN: {SITE_CONFIG.registrations.gstin}
+              </p>
+              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
+                Trade Name: {SITE_CONFIG.registrations.tradeName} •{' '}
+                {SITE_CONFIG.registrations.constitution} (Proprietor:{' '}
+                {SITE_CONFIG.registrations.legalName}, Regular since{' '}
+                {SITE_CONFIG.registrations.gstValidFrom}).
+              </p>
+            </div>
+
+            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <ShieldCheck size={22} color="#D4AF4A" />
+                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
+                  Delhi Labour Dept. (Form C)
+                </h3>
+              </div>
+              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
+                Reg. No: {SITE_CONFIG.registrations.labourCertificateNo}
+              </p>
+              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
+                Delhi Shops &amp; Establishment Act, 1954 (Dated{' '}
+                {SITE_CONFIG.registrations.labourRegistrationDate}) • Nature:{' '}
+                {SITE_CONFIG.registrations.labourNatureOfBusiness}.
+              </p>
+            </div>
+
+            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <Building2 size={22} color="#D4AF4A" />
+                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
+                  MSME Udyam Registered
+                </h3>
+              </div>
+              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
+                {SITE_CONFIG.registrations.udyamNumber}
+              </p>
+              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
+                {SITE_CONFIG.registrations.udyamEnterpriseType} • Incorporated{' '}
+                {SITE_CONFIG.registrations.incorporatedOn}. Covers Employment
+                Placement, HR Provision, Passenger Mobility &amp; Parking
+                Management.
+              </p>
+            </div>
+          </div>
+
+          {/* Website Rules & Compliance Quick Links */}
+          <div className="ldr-panel" style={{ borderColor: 'var(--gold-border)' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+                marginBottom: 16,
+              }}
+            >
+              <div>
+                <h3 style={{ fontSize: 21, color: 'var(--gold)', marginBottom: 4 }}>
+                  Website Rules, Candidate Guidelines &amp; Legal Policies
+                </h3>
+                <p style={{ fontSize: 14, marginBottom: 0 }}>
+                  Review our official compliance rules covering free CV submission,
+                  anti-fraud verification, employer agreements, and data privacy.
+                </p>
+              </div>
+              <PillRouteButton
+                to="/terms-and-conditions"
+                label="Read All Website Rules"
+                compact={true}
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
+                gap: 10,
+              }}
+            >
+              {POLICY_DOCUMENTS.map((doc) => (
+                <Link
+                  key={doc.slug}
+                  to={`/${doc.slug}`}
+                  className="ldr-sidebar-link"
+                  style={{ borderColor: 'var(--border-navy)' }}
+                >
+                  <span>{doc.shortTitle}</span>
+                  <ArrowRight size={14} color="#D4AF4A" />
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 8. ABOUT SPLIT SECTION (Reference Asymmetric Image Overlap + Gold Badge) */}
+      {/* 8. ABOUT SPLIT SECTION */}
       <section className="ldr-section-band">
         <div className="ldr-container">
           <div className="ldr-about-split">
             <div className="ldr-about-media">
               <img
-                src="/images/about-screening.jpg"
-                alt="LDR Fleet Management Recruitment Interview Desk"
+                src="/images/hero-team-meeting.jpg"
+                alt="LDR Fleet Management Team Planning and Screening Session"
                 className="ldr-about-img-main"
               />
               <img
-                src="/images/about-onboarding.jpg"
-                alt="LDR Fleet Management Candidate Onboarding"
+                src="/images/hero-office-entrance.jpg"
+                alt="LDR Fleet Management Illuminated Corporate Entrance"
                 className="ldr-about-img-sub"
               />
               <div className="ldr-experience-box">
@@ -890,17 +1111,17 @@ export function HomePage() {
               <h2 className="ldr-section-title">About LDR Fleet Management</h2>
               <div className="ldr-gold-rule" style={{ marginBottom: 18 }} />
               <p style={{ marginBottom: 16 }}>
-                Our Mission is to make recruitment more accessible and efficient
-                by connecting people, skills and employment opportunities and
-                supporting employers with talent sourcing and recruitment
-                coordination.
+                {SITE_CONFIG.coverSummary} Our Mission is to make recruitment more
+                accessible and efficient by connecting people, skills and
+                employment opportunities and supporting employers with talent
+                sourcing and recruitment coordination.
               </p>
               <p style={{ marginBottom: 22 }}>
                 We focus on candidate outreach, screening, interview
                 coordination, employer communication and recruitment
                 support—helping candidates and businesses navigate recruitment
-                steps with clarity from our Burari (North Delhi) Head Office and
-                Manesar (Gurugram) Branch Office.
+                steps with clarity from our Burari (North Delhi) Registered Head
+                Office and Manesar (Gurugram) Branch Office.
               </p>
 
               <div
@@ -924,8 +1145,8 @@ export function HomePage() {
                     Dual NCR Hubs
                   </strong>
                   <span style={{ fontSize: 13.5 }}>
-                    North Delhi (Burari) Head Office &amp; IMT Manesar Branch
-                    Office serving Pan-India mandates.
+                    Registered Head Office in Burari (North Delhi) &amp; IMT
+                    Manesar Branch serving Pan-India mandates.
                   </span>
                 </div>
               </div>
@@ -933,27 +1154,29 @@ export function HomePage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <PillRouteButton to="/about" label="Read More About Us" />
                 <SendCvWhatsAppButton label="Send CV to WhatsApp" />
+                <SendCvEmailButton label="Send CV via Email" />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 9. CANDIDATE SCREENING & WHY CHOOSE US (Reference Gauges + PDF Page 6) */}
+      {/* 9. CANDIDATE SCREENING & WHY CHOOSE US */}
       <section className="ldr-why-choose-section">
         <div className="ldr-container">
           <div className="ldr-about-split">
             <div>
               <img
-                src="/images/why-choose.jpg"
-                alt="LDR Fleet Management Screening and Operations Director"
+                src="/images/hero-workforce-team.jpg"
+                alt="LDR Fleet Management Diverse Workforce Across Technical, Fleet and Corporate Sectors"
                 style={{
                   width: '100%',
                   borderRadius: '20px',
                   border: '2px solid var(--gold-border)',
                   boxShadow: 'var(--shadow-card)',
-                  maxHeight: 540,
+                  maxHeight: 520,
                   objectFit: 'cover',
+                  objectPosition: 'center top',
                 }}
               />
             </div>
@@ -1017,7 +1240,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 10. OVERLAPPING CTA STRIP (Reference cta-area-three + PDF Page 8 Banner) */}
+      {/* 10. OVERLAPPING CTA STRIP (PDF PAGE 7 BANNER) */}
       <section className="ldr-cta-overlap-wrap">
         <div className="ldr-container">
           <div className="ldr-cta-overlap-card">
@@ -1062,7 +1285,7 @@ export function HomePage() {
                         href={p.telHref}
                         style={{ color: '#FFFFFF', fontWeight: 800 }}
                       >
-                        {p.raw}
+                        {p.display}
                       </a>
                       {idx < SITE_CONFIG.phones.length - 1 ? ' • ' : ''}
                     </span>
@@ -1073,6 +1296,7 @@ export function HomePage() {
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
               <SendCvWhatsAppButton label="Send CV on WhatsApp" />
+              <SendCvEmailButton label="Send CV via Email" />
               <WhatsAppDirectButton
                 label="Employer WhatsApp"
                 variant="gold"
@@ -1086,7 +1310,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 11. PORTAL ACCESS & SECTOR STRIP */}
+      {/* 11. PORTAL ACCESS STRIP */}
       <section className="ldr-section-band">
         <div className="ldr-container">
           <div
@@ -1102,9 +1326,7 @@ export function HomePage() {
                 <h3 style={{ fontSize: 20, marginBottom: 0 }}>Employee Portal</h3>
               </div>
               <p style={{ fontSize: 14.5, marginBottom: 0 }}>
-                Registered candidates can sign in to track application status,
-                interview schedules, and onboarding checklists — or submit an
-                updated CV directly via WhatsApp.
+                {SITE_CONFIG.jobSeekerSummary}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 'auto' }}>
                 <PillRouteButton
@@ -1112,7 +1334,8 @@ export function HomePage() {
                   label="Employee Login"
                   compact={true}
                 />
-                <SendCvWhatsAppButton label="Send CV to WhatsApp" compact={true} />
+                <SendCvWhatsAppButton label="WhatsApp CV" compact={true} />
+                <SendCvEmailButton label="Email CV" compact={true} />
               </div>
             </div>
 
@@ -1122,9 +1345,7 @@ export function HomePage() {
                 <h3 style={{ fontSize: 20, marginBottom: 0 }}>Employer Portal</h3>
               </div>
               <p style={{ fontSize: 14.5, marginBottom: 0 }}>
-                Corporate clients and hiring managers can access Employer Login
-                for requirement coordination or connect immediately with our
-                Manesar &amp; North Delhi recruitment desks.
+                {SITE_CONFIG.employerSummary}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 'auto' }}>
                 <PillRouteButton

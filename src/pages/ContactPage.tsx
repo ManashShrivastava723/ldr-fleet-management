@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Building2,
   Globe,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   CallNowButton,
+  SendCvEmailButton,
   SendCvWhatsAppButton,
   WhatsAppDirectButton,
 } from '../components/ActionButtons';
@@ -25,6 +27,9 @@ import {
 import { saveContactInquiry } from '../lib/ldrBackend';
 
 export function ContactPage() {
+  const [searchParams] = useSearchParams();
+  const initialCity = searchParams.get('city') ?? '';
+
   const [activeTab, setActiveTab] = useState<'candidate' | 'general'>('candidate');
   const [mapBranch, setMapBranch] = useState<'head' | 'branch'>('head');
 
@@ -34,7 +39,22 @@ export function ContactPage() {
   const [inqMessage, setInqMessage] = useState('');
   const [inqError, setInqError] = useState('');
   const [waPreviewUrl, setWaPreviewUrl] = useState('');
+  const [mailtoPreviewUrl, setMailtoPreviewUrl] = useState('');
   const [inqSavedNote, setInqSavedNote] = useState('');
+
+  function buildInquiryMailto() {
+    const subject = `${inqType} — ${inqName.trim() || 'Website Inquiry'} | ${SITE_CONFIG.companyName}`;
+    const body = [
+      'Hello LDR Fleet Management Team,',
+      `Inquiry Type: ${inqType}`,
+      `Name / Organization: ${inqName.trim() || '-'}`,
+      `Phone: ${inqPhone.trim() || '-'}`,
+      `Message: ${inqMessage.trim() || '-'}`,
+    ].join('\n');
+    return `mailto:${SITE_CONFIG.email}?subject=${encodeURIComponent(
+      subject,
+    )}&body=${encodeURIComponent(body)}`;
+  }
 
   function handleGeneralInquiry(e: FormEvent) {
     e.preventDefault();
@@ -63,6 +83,7 @@ export function ContactPage() {
     ].join('\n');
     const url = buildWhatsAppUrl(text);
     setWaPreviewUrl(url);
+    setMailtoPreviewUrl(buildInquiryMailto());
     window.open(url, '_blank', 'noopener,noreferrer');
 
     void saveContactInquiry({
@@ -86,7 +107,7 @@ export function ContactPage() {
     <>
       <PageBreadcrumb
         title="Contact LDR Fleet Management"
-        subtitle="Let's connect. Let's build opportunities. Direct WhatsApp and telephone lines for employers and job seekers."
+        subtitle={`${SITE_CONFIG.strongerWorkforceBanner.title} — ${SITE_CONFIG.strongerWorkforceBanner.subtitle}`}
         trail={[{ label: 'Contact Us' }]}
       />
 
@@ -96,8 +117,8 @@ export function ContactPage() {
           <div className="ldr-about-split" style={{ marginBottom: 56 }}>
             <div>
               <img
-                src="/images/contact-office.jpg"
-                alt="LDR Fleet Management Office Reception"
+                src="/images/hero-office-lounge.jpg"
+                alt="LDR Fleet Management Official Office Reception"
                 style={{
                   width: '100%',
                   borderRadius: 18,
@@ -144,7 +165,7 @@ export function ContactPage() {
                   <PhoneCall size={20} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
                   <div>
                     <strong style={{ color: '#FFFFFF', display: 'block', marginBottom: 4 }}>
-                      Official Telephone &amp; Helplines
+                      Official Telephone, WhatsApp &amp; Helplines
                     </strong>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                       {SITE_CONFIG.phones.map((p) => (
@@ -169,18 +190,21 @@ export function ContactPage() {
 
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                   <Globe size={20} color="#D4AF4A" style={{ flexShrink: 0 }} />
-                  <span>{SITE_CONFIG.websiteDisplay}</span>
+                  <span>
+                    {SITE_CONFIG.websiteDisplay} • GSTIN: {SITE_CONFIG.registrations.gstin}
+                  </span>
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 6 }}>
                   <SendCvWhatsAppButton compact={true} />
+                  <SendCvEmailButton compact={true} />
                   <WhatsAppDirectButton compact={true} variant="gold" label="Employer WhatsApp" />
                   <CallNowButton compact={true} />
                 </div>
               </div>
             </div>
 
-            {/* Right Interactive WhatsApp / CV & Inquiry Card */}
+            {/* Right Interactive WhatsApp / Email CV & Inquiry Card */}
             <div className="ldr-panel" style={{ borderColor: 'var(--gold)' }}>
               <div style={{ display: 'flex', gap: 10, marginBottom: 22, flexWrap: 'wrap' }}>
                 <button
@@ -236,7 +260,7 @@ export function ContactPage() {
               </div>
 
               {activeTab === 'candidate' ? (
-                <QuickSendCvWidget />
+                <QuickSendCvWidget defaultCity={initialCity} />
               ) : (
                 <form
                   onSubmit={handleGeneralInquiry}
@@ -244,11 +268,11 @@ export function ContactPage() {
                 >
                   <div>
                     <h3 style={{ fontSize: 24, marginBottom: 6 }}>
-                      Connect via WhatsApp or Call
+                      Connect via WhatsApp, Email or Call
                     </h3>
                     <p style={{ fontSize: 14.5, marginBottom: 0 }}>
                       Submit your hiring requirement or general message to open
-                      an immediate structured WhatsApp conversation with our desk.
+                      an immediate structured conversation with our desk.
                     </p>
                   </div>
 
@@ -264,6 +288,7 @@ export function ContactPage() {
                     >
                       <option value="Employer Requirement">Employer Workforce Requirement</option>
                       <option value="Bulk Manpower Inquiry">Bulk Manpower Deployment</option>
+                      <option value="Parking & Mobility Services">Parking Management &amp; Fleet Mobility</option>
                       <option value="Government Job Awareness Info">Government-Sector Job Info</option>
                       <option value="Verification / Anti-Fraud Report">Verification / Anti-Fraud Report</option>
                     </select>
@@ -308,7 +333,7 @@ export function ContactPage() {
                       rows={4}
                       required
                       className="ldr-textarea"
-                      placeholder="Share job roles, city, headcount, or query details..."
+                      placeholder="Share roles, city, headcount, or query details..."
                       value={inqMessage}
                       onChange={(e) => setInqMessage(e.target.value)}
                     />
@@ -340,6 +365,15 @@ export function ContactPage() {
                         <MessageCircle size={17} />
                       </span>
                     </button>
+                    <a href={buildInquiryMailto()} className="ldr-pill-btn variant-email is-compact">
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Mail size={14} />
+                        <span>Send via Email</span>
+                      </span>
+                      <span className="ldr-pill-circle">
+                        <Send size={13} />
+                      </span>
+                    </a>
                     <CallNowButton compact={true} />
                   </div>
 
@@ -364,6 +398,17 @@ export function ContactPage() {
                       >
                         Open WhatsApp Now →
                       </a>
+                      {mailtoPreviewUrl && (
+                        <>
+                          {' • '}
+                          <a
+                            href={mailtoPreviewUrl}
+                            style={{ color: '#93C5FD', fontWeight: 800, textDecoration: 'underline' }}
+                          >
+                            Open Email App →
+                          </a>
+                        </>
+                      )}
                     </div>
                   )}
                 </form>

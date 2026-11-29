@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { CheckCircle2, ChevronRight } from 'lucide-react';
 import {
   CallNowButton,
+  SendCvEmailButton,
   SendCvWhatsAppButton,
   WhatsAppDirectButton,
 } from '../components/ActionButtons';
@@ -25,7 +26,7 @@ export function ServicesPage() {
     <>
       <PageBreadcrumb
         title="Recruitment & Employment Solutions"
-        subtitle="Recruitment support for employers and structured employment guidance for job seekers."
+        subtitle="ISO 9001:2015 certified recruitment support, manpower supply & workforce mobility solutions for employers and job seekers."
         trail={[{ label: 'Services' }]}
       />
 
@@ -122,6 +123,11 @@ export function ServicesPage() {
                       label="Send CV to WhatsApp"
                       cvContext={{ role: service.title }}
                     />
+                    <SendCvEmailButton
+                      compact={true}
+                      label="Send CV via Email"
+                      cvContext={{ role: service.title }}
+                    />
                     <WhatsAppDirectButton
                       compact={true}
                       variant="gold"
@@ -162,11 +168,12 @@ export function ServicesPage() {
                   Ready to Apply or Hire?
                 </h3>
                 <p style={{ fontSize: 14 }}>
-                  Submit your CV directly via WhatsApp or call our Burari &amp;
-                  Manesar recruitment coordinators.
+                  Submit your CV directly via WhatsApp or Email, or call our
+                  Burari &amp; Manesar recruitment coordinators.
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <SendCvWhatsAppButton compact={true} />
+                  <SendCvEmailButton compact={true} />
                   <CallNowButton compact={true} />
                 </div>
               </div>

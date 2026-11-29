@@ -171,6 +171,7 @@ textarea {
 
 .ldr-brand-link {
   display: inline-flex;
+  flex-shrink: 0;
   min-width: 0;
 }
 
@@ -272,6 +273,23 @@ textarea {
 
 .ldr-pill-btn.variant-whatsapp:hover {
   filter: brightness(1.06);
+}
+
+.ldr-pill-btn.variant-email {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  border-color: rgba(147, 197, 253, 0.35);
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.28);
+}
+
+.ldr-pill-btn.variant-email .ldr-pill-circle {
+  background: #0b1424;
+  color: #93c5fd;
+}
+
+.ldr-pill-btn.variant-email:hover {
+  filter: brightness(1.08);
+  border-color: #93c5fd;
 }
 
 .ldr-pill-btn.variant-call {
@@ -411,13 +429,17 @@ textarea {
   padding-bottom: 10px;
 }
 
+.ldr-nav-desktop {
+  flex-shrink: 0;
+}
+
 .ldr-nav-links {
   display: flex;
   align-items: center;
   list-style: none;
   margin: 0;
   padding: 0;
-  gap: clamp(14px, 1.45vw, 28px);
+  gap: clamp(10px, 1.15vw, 22px);
 }
 
 .ldr-nav-link {
@@ -514,7 +536,19 @@ textarea {
 .ldr-header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ldr-header-desktop-actions .ldr-pill-btn.is-compact {
+  font-size: 12px;
+  padding: 4px 4px 4px 13px;
+  gap: 8px;
+}
+
+.ldr-header-desktop-actions .ldr-pill-btn.is-compact .ldr-pill-circle {
+  width: 28px;
+  height: 28px;
 }
 
 .ldr-mobile-trigger {
@@ -558,45 +592,143 @@ textarea {
 /* Hero Slider */
 .ldr-hero {
   position: relative;
-  min-height: 560px;
+  min-height: 580px;
   display: flex;
   align-items: center;
   overflow: hidden;
-  background-color: var(--bg-main);
+  background-color: var(--bg-deep);
   border-bottom: 1px solid var(--gold-border);
+  padding: 52px 0 64px;
 }
 
 .ldr-hero-bg {
   position: absolute;
-  inset: 0;
+  inset: -20px;
   background-size: cover;
-  background-position: center right;
-  transition: opacity 0.6s ease;
+  background-position: center;
+  filter: blur(18px) saturate(1.1);
+  opacity: 0.24;
+  transition: background-image 0.7s ease, opacity 0.7s ease;
 }
 
 .ldr-hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(16, 28, 48, 0.96) 0%,
-    rgba(16, 28, 48, 0.88) 46%,
-    rgba(16, 28, 48, 0.48) 100%
-  );
+  background: radial-gradient(
+      circle at 75% 45%,
+      rgba(212, 175, 74, 0.14) 0%,
+      rgba(16, 28, 48, 0.82) 52%,
+      rgba(11, 20, 36, 0.96) 100%
+    );
+}
+
+.ldr-hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 3.6vw, 54px);
+  align-items: center;
 }
 
 .ldr-hero-content {
   position: relative;
   z-index: 2;
-  max-width: 880px;
-  padding: 76px 0;
+  padding: 12px 0;
+}
+
+.ldr-hero-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 360px;
+  max-height: 490px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 2px solid var(--gold-border);
+  background: var(--bg-card);
+  box-shadow: 0 24px 60px rgba(4, 10, 22, 0.58);
+}
+
+.ldr-hero-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.75s ease, transform 6s ease;
+  pointer-events: none;
+}
+
+.ldr-hero-slide.is-active {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.ldr-hero-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ldr-hero-slide-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 36px 20px 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 20, 36, 0) 0%,
+    rgba(11, 20, 36, 0.86) 60%,
+    rgba(11, 20, 36, 0.96) 100%
+  );
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ldr-hero-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(11, 20, 36, 0.78);
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.ldr-hero-nav-btn:hover {
+  background: var(--gold);
+  color: var(--ink-dark);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.ldr-hero-nav-btn.is-prev {
+  left: 14px;
+}
+
+.ldr-hero-nav-btn.is-next {
+  right: 14px;
 }
 
 .ldr-hero-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(24, 40, 74, 0.86);
+  background: rgba(24, 40, 74, 0.88);
   border: 1px solid var(--gold-border);
   color: var(--gold);
   padding: 6px 14px;
@@ -610,24 +742,24 @@ textarea {
 }
 
 .ldr-hero-title {
-  font-size: clamp(30px, 4.4vw, 54px);
+  font-size: clamp(28px, 3.8vw, 48px);
   line-height: 1.08;
   margin-bottom: 16px;
-  max-width: 700px;
+  max-width: 680px;
 }
 
 .ldr-hero-desc {
-  font-size: 17px;
+  font-size: 16.5px;
   line-height: 1.65;
   color: var(--text-secondary);
-  margin-bottom: 26px;
-  max-width: 630px;
+  margin-bottom: 24px;
+  max-width: 620px;
 }
 
 .ldr-hero-cta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -635,7 +767,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 22px;
 }
 
 .ldr-hero-highlight-item {
@@ -662,7 +794,7 @@ textarea {
 
 .ldr-hero-controls {
   position: absolute;
-  bottom: 22px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 4;
@@ -1096,6 +1228,12 @@ textarea {
   color: #06180d;
 }
 
+.ldr-float-circle.is-email {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  border: 1.5px solid rgba(147, 197, 253, 0.45);
+}
+
 .ldr-float-circle.is-call {
   background: var(--bg-card);
   color: var(--gold);
@@ -1231,13 +1369,38 @@ textarea {
 }
 
 /* Responsive Breakpoints */
+@media (max-width: 1410px) {
+  .ldr-navbar-inner {
+    gap: 10px;
+  }
+  .ldr-nav-links {
+    gap: 10px;
+  }
+  .ldr-nav-link {
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+  }
+  .ldr-header-actions {
+    gap: 6px;
+  }
+  .ldr-header-desktop-actions .ldr-pill-btn.is-compact {
+    font-size: 11.5px;
+    padding: 3px 3px 3px 11px;
+    gap: 6px;
+  }
+  .ldr-header-desktop-actions .ldr-pill-btn.is-compact .ldr-pill-circle {
+    width: 26px;
+    height: 26px;
+  }
+}
+
 @media (max-width: 1360px) {
   .ldr-footer {
     padding-bottom: 112px;
   }
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1280px) {
   .ldr-nav-desktop {
     display: none;
   }
@@ -1266,6 +1429,18 @@ textarea {
   .ldr-sticky-aside {
     position: static;
   }
+  .ldr-hero {
+    min-height: auto;
+    padding: 34px 0 56px;
+  }
+  .ldr-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .ldr-hero-stage {
+    min-height: 260px;
+    max-height: 380px;
+  }
   .ldr-promo-grid,
   .ldr-about-split,
   .ldr-jobs-grid,
@@ -1289,7 +1464,7 @@ textarea {
   .ldr-mobile-bottom-bar {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     position: fixed;
     left: 0;
     right: 0;
@@ -1298,38 +1473,43 @@ textarea {
     background: rgba(11, 20, 36, 0.96);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--gold-border);
-    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
     box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.45);
   }
   .ldr-mobile-bar-btn {
     flex: 1;
     min-width: 0;
-    height: 42px;
+    height: 40px;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    font-size: 12.5px;
+    gap: 5px;
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.02em;
     text-transform: uppercase;
-    padding: 0 12px;
+    padding: 0 8px;
     white-space: nowrap;
   }
   .ldr-mobile-bar-btn.is-whatsapp {
-    flex: 1.45;
+    flex: 1.32;
     background: linear-gradient(135deg, #25d366, #16a34a);
     color: #06180d;
   }
+  .ldr-mobile-bar-btn.is-email {
+    flex: 1.02;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+  }
   .ldr-mobile-bar-btn.is-call {
-    flex: 0.9;
+    flex: 0.96;
     background: var(--gold);
     color: var(--ink-dark);
   }
   .ldr-mobile-bar-top {
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
     border-radius: 999px;
     border: 1px solid var(--gold-border);
     background: var(--bg-card);
@@ -1378,21 +1558,19 @@ textarea {
     padding: 36px 0;
   }
   .ldr-hero {
-    min-height: 440px;
-  }
-  .ldr-hero-bg {
-    background-position: center top;
-  }
-  .ldr-hero-overlay {
-    background: linear-gradient(
-      180deg,
-      rgba(16, 28, 48, 0.88) 0%,
-      rgba(16, 28, 48, 0.92) 60%,
-      rgba(16, 28, 48, 0.96) 100%
-    );
+    min-height: auto;
+    padding: 24px 0 54px;
   }
   .ldr-hero-content {
-    padding: 36px 0 54px;
+    padding: 4px 0 0;
+  }
+  .ldr-hero-stage {
+    min-height: 230px;
+    max-height: 300px;
+  }
+  .ldr-hero-nav-btn {
+    width: 34px;
+    height: 34px;
   }
   .ldr-hero-chip {
     font-size: 10.5px;

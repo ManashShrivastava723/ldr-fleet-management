@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, MessageCircle, PhoneCall, Send } from 'lucide-react';
+import { ChevronRight, Mail, MessageCircle, PhoneCall, Send } from 'lucide-react';
 import {
   SITE_CONFIG,
+  buildSendCvMailtoUrl,
   buildSendCvWhatsAppUrl,
   buildWhatsAppUrl,
-  type SendCvWhatsAppInput,
+  type SendCvContactInput,
 } from '../data/siteConfig';
 
 interface BaseBtnProps {
@@ -20,7 +21,7 @@ export function SendCvWhatsAppButton({
   compact = false,
   className = '',
   cvContext,
-}: BaseBtnProps & { cvContext?: SendCvWhatsAppInput }) {
+}: BaseBtnProps & { cvContext?: SendCvContactInput }) {
   const href = buildSendCvWhatsAppUrl(cvContext);
   return (
     <a
@@ -35,6 +36,29 @@ export function SendCvWhatsAppButton({
       </span>
       <span className="ldr-pill-circle">
         <MessageCircle size={compact ? 15 : 17} />
+      </span>
+    </a>
+  );
+}
+
+export function SendCvEmailButton({
+  label = 'Send CV via Email',
+  compact = false,
+  className = '',
+  cvContext,
+}: BaseBtnProps & { cvContext?: SendCvContactInput }) {
+  const href = buildSendCvMailtoUrl(cvContext);
+  return (
+    <a
+      href={href}
+      className={`ldr-pill-btn variant-email ${compact ? 'is-compact' : ''} ${className}`}
+    >
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <Mail size={compact ? 14 : 15} />
+        <span>{label}</span>
+      </span>
+      <span className="ldr-pill-circle">
+        <Send size={compact ? 14 : 15} />
       </span>
     </a>
   );

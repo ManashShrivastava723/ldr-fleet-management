@@ -9,10 +9,15 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { POLICY_DOCUMENTS } from '../data/policies';
-import { SITE_CONFIG, buildSendCvWhatsAppUrl } from '../data/siteConfig';
+import {
+  SITE_CONFIG,
+  buildSendCvMailtoUrl,
+  buildSendCvWhatsAppUrl,
+} from '../data/siteConfig';
 
 export function Footer() {
   const sendCvHref = buildSendCvWhatsAppUrl();
+  const sendCvEmailHref = buildSendCvMailtoUrl();
 
   return (
     <footer className="ldr-footer">
@@ -26,7 +31,7 @@ export function Footer() {
               {SITE_CONFIG.companyName} connects job seekers with private-sector
               opportunities and selected government-sector vacancy information
               while supporting businesses across India with dependable workforce
-              solutions.
+              mobility solutions.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
               <a
@@ -41,10 +46,19 @@ export function Footer() {
                 </span>
               </a>
               <a
+                href={sendCvEmailHref}
+                className="ldr-pill-btn variant-email is-compact"
+              >
+                <span>Send CV via Email</span>
+                <span className="ldr-pill-circle">
+                  <Mail size={14} />
+                </span>
+              </a>
+              <a
                 href={SITE_CONFIG.primaryCallHref}
                 className="ldr-pill-btn variant-call is-compact"
               >
-                <span>Call Helpline</span>
+                <span>Call {SITE_CONFIG.primaryCallDisplay}</span>
                 <span className="ldr-pill-circle">
                   <PhoneCall size={14} />
                 </span>
@@ -52,7 +66,9 @@ export function Footer() {
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--gold)' }}>
               <Globe size={15} />
-              <span>{SITE_CONFIG.websiteDisplay}</span>
+              <span>
+                {SITE_CONFIG.websiteDisplay} • ISO 9001:2015 Certified
+              </span>
             </div>
           </div>
 
@@ -67,9 +83,6 @@ export function Footer() {
               </li>
               <li>
                 <Link to="/services">Services &amp; Solutions</Link>
-              </li>
-              <li>
-                <Link to="/opening-jobs">Current Openings</Link>
               </li>
               <li>
                 <Link to="/industries">Industries We Serve</Link>
@@ -87,7 +100,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="ldr-footer-title">Policies &amp; Legal</h4>
+            <h4 className="ldr-footer-title">Website Rules &amp; Policies</h4>
             <ul className="ldr-footer-list">
               {POLICY_DOCUMENTS.map((doc) => (
                 <li key={doc.slug}>
@@ -129,7 +142,7 @@ export function Footer() {
                       href={p.telHref}
                       style={{ color: '#FFFFFF', fontWeight: 700 }}
                     >
-                      {p.raw}
+                      {p.display}
                     </a>
                   ))}
                 </div>
@@ -143,14 +156,14 @@ export function Footer() {
                   rel="noopener noreferrer"
                   style={{ color: '#25D366', fontWeight: 700 }}
                 >
-                  WhatsApp CV Desk: +91 89559 63097
+                  WhatsApp CV Desk: {SITE_CONFIG.primaryCallDisplay}
                 </a>
               </div>
 
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                <Mail size={17} color="#D4AF4A" style={{ flexShrink: 0 }} />
-                <a href={`mailto:${SITE_CONFIG.email}`} style={{ wordBreak: 'break-word' }}>
-                  {SITE_CONFIG.email}
+                <Mail size={17} color="#93C5FD" style={{ flexShrink: 0 }} />
+                <a href={sendCvEmailHref} style={{ wordBreak: 'break-word', color: '#93C5FD', fontWeight: 700 }}>
+                  Email CV Desk: {SITE_CONFIG.email}
                 </a>
               </div>
             </div>
@@ -179,10 +192,17 @@ export function Footer() {
             }}
           >
             <AlertTriangle size={16} />
-            <span>Recruitment Disclaimer &amp; Anti-Fraud Notice</span>
+            <span>Recruitment Disclaimer, Statutory Credentials &amp; Anti-Fraud Notice</span>
           </div>
           <p style={{ marginBottom: 6, color: '#FFFFFF', fontWeight: 600 }}>
             {SITE_CONFIG.govDisclaimer}
+          </p>
+          <p style={{ marginBottom: 6, fontSize: 13, color: 'var(--gold)' }}>
+            Registered Proprietorship: {SITE_CONFIG.registrations.tradeName} • GSTIN:{' '}
+            {SITE_CONFIG.registrations.gstin} • Delhi Labour Reg:{' '}
+            {SITE_CONFIG.registrations.labourCertificateNo} • Udyam:{' '}
+            {SITE_CONFIG.registrations.udyamNumber} • ISO 9001:2015:{' '}
+            {SITE_CONFIG.registrations.isoCertificateNo}
           </p>
           <p style={{ marginBottom: 0, fontSize: 13 }}>
             {SITE_CONFIG.antiFraudShortNotice}{' '}
@@ -220,7 +240,7 @@ export function Footer() {
           </span>
           <span>
             {SITE_CONFIG.strongerWorkforceBanner.title} —{' '}
-            {SITE_CONFIG.tagline}
+            {SITE_CONFIG.strongerWorkforceBanner.subtitle}
           </span>
         </div>
       </div>
