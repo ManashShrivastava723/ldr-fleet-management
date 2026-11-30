@@ -35,13 +35,11 @@ import {
   WhatsAppDirectButton,
 } from '../components/ActionButtons';
 import { CircularGauge } from '../components/CircularGauge';
+import { DocumentViewerLink } from '../components/DocumentViewerLink';
 import { QuickSendCvWidget } from '../components/QuickSendCvWidget';
-import { INDUSTRIES_LIST } from '../data/industries';
-import { POLICY_DOCUMENTS } from '../data/policies';
 import {
   NATIONWIDE_PILLARS,
   PROCESS_VARIATION_NOTE,
-  QUALITY_METRICS,
   RECRUITMENT_PROCESS_STEPS,
   SCREENING_PILLARS,
 } from '../data/processAndQuality';
@@ -64,7 +62,21 @@ import {
   type AdminNotice,
   type HeroSlide,
   type JobPosting,
+  type LegalDocCategory,
 } from '../lib/adminBackend';
+
+function LegalDocIcon({ category }: { category: LegalDocCategory }) {
+  switch (category) {
+    case 'Quality':
+      return <Award size={22} color="#D4AF4A" />;
+    case 'Tax':
+      return <FileBadge2 size={22} color="#D4AF4A" />;
+    case 'Labour':
+      return <ShieldCheck size={22} color="#D4AF4A" />;
+    default:
+      return <Building2 size={22} color="#D4AF4A" />;
+  }
+}
 
 function ServiceIcon({ name }: { name: ServiceItem['iconName'] }) {
   switch (name) {
@@ -91,6 +103,10 @@ export function HomePage() {
   const {
     settings,
     media,
+    branches,
+    policies,
+    legalDocs,
+    sectors,
     primaryCallHref,
     phones,
     buildCvWhatsAppUrl,
@@ -195,66 +211,77 @@ export function HomePage() {
   }
 
   const safeActiveSlide = heroSlides.length > 0 ? activeSlide % heroSlides.length : 0;
+  const vis = settings.sectionVisibility;
+  const branchHubSummary =
+    branches.length > 0
+      ? branches.map((b) => b.city || b.title).join(' • ')
+      : 'Burari (North Delhi) & Regional Branch Desks';
 
   return (
     <>
       {/* 1A. FULL-WIDTH TOP AUTO-SLIDESHOW HERO (NO BORDER, NO PHOTO COUNTER) */}
-      <section
-        className="ldr-hero-slideshow"
-        aria-label="LDR Fleet Management Showcase"
-        aria-roledescription="carousel"
-        onMouseEnter={() => setIsHeroPaused(true)}
-        onMouseLeave={() => setIsHeroPaused(false)}
-      >
-        {heroSlides.map((slide, idx) => (
-          <div
-            key={slide.id}
-            className={`ldr-hero-banner-slide ${safeActiveSlide === idx ? 'is-active' : ''}`}
-            aria-hidden={safeActiveSlide !== idx}
-          >
-            <img
-              src={slide.image}
-              alt={slide.alt}
-              className="ldr-hero-banner-img"
-              style={{ objectPosition: slide.objectPosition }}
-            />
-          </div>
-        ))}
-
-        <button
-          type="button"
-          className="ldr-hero-nav-btn is-prev"
-          aria-label="Previous Slide"
-          onClick={() =>
-            setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
-          }
+      {vis.heroSlideshow && heroSlides.length > 0 && (
+        <section
+          className="ldr-hero-slideshow"
+          aria-label="LDR Fleet Management Showcase"
+          aria-roledescription="carousel"
+          onMouseEnter={() => setIsHeroPaused(true)}
+          onMouseLeave={() => setIsHeroPaused(false)}
         >
-          <ChevronLeft size={22} />
-        </button>
-        <button
-          type="button"
-          className="ldr-hero-nav-btn is-next"
-          aria-label="Next Slide"
-          onClick={() => setActiveSlide((prev) => (prev + 1) % heroSlides.length)}
-        >
-          <ChevronRight size={22} />
-        </button>
-
-        <div className="ldr-hero-controls">
-          {heroSlides.map((s, index) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-label={`Show Hero Slide ${index + 1}`}
-              className={`ldr-hero-dot ${safeActiveSlide === index ? 'active' : ''}`}
-              onClick={() => setActiveSlide(index)}
-            />
+          {heroSlides.map((slide, idx) => (
+            <div
+              key={slide.id}
+              className={`ldr-hero-banner-slide ${safeActiveSlide === idx ? 'is-active' : ''}`}
+              aria-hidden={safeActiveSlide !== idx}
+            >
+              <img
+                src={slide.image}
+                alt={slide.alt}
+                className="ldr-hero-banner-img"
+                style={{ objectPosition: slide.objectPosition }}
+              />
+            </div>
           ))}
-        </div>
-      </section>
+
+          {heroSlides.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="ldr-hero-nav-btn is-prev"
+                aria-label="Previous Slide"
+                onClick={() =>
+                  setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+                }
+              >
+                <ChevronLeft size={22} />
+              </button>
+              <button
+                type="button"
+                className="ldr-hero-nav-btn is-next"
+                aria-label="Next Slide"
+                onClick={() => setActiveSlide((prev) => (prev + 1) % heroSlides.length)}
+              >
+                <ChevronRight size={22} />
+              </button>
+
+              <div className="ldr-hero-controls">
+                {heroSlides.map((s, index) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-label={`Show Hero Slide ${index + 1}`}
+                    className={`ldr-hero-dot ${safeActiveSlide === index ? 'active' : ''}`}
+                    onClick={() => setActiveSlide(index)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {/* 1B. OFFICIAL NOTICE BOARD — Directly Below Hero Auto-Slideshow */}
-      {notices.length > 0 && (
+      {vis.noticeBoard && notices.length > 0 && (
         <section className="ldr-notice-section" id="notice-board" aria-label="Official Notice Board">
           <div className="ldr-notice-ticker-bar">
             <div className="ldr-notice-label">
@@ -337,7 +364,7 @@ export function HomePage() {
             </h1>
             <p className="ldr-hero-cta-subtitle">
               {settings.heroSubtitle} Connect directly via WhatsApp, Email,
-              or Call ({settings.primaryPhone}).
+              or Call ({phones.map((p) => p.display).join(' / ')}).
             </p>
 
             <div className="ldr-power-actions">
@@ -352,7 +379,10 @@ export function HomePage() {
                 </span>
                 <span className="ldr-power-btn-text">
                   <strong>Send CV to WhatsApp</strong>
-                  <span>Instant Chat • {settings.whatsappNumber || settings.primaryPhone}</span>
+                  <span>
+                    Instant Chat • {settings.whatsappNumber || settings.primaryPhone}
+                    {settings.alternativeWhatsapp ? ` • Alt: ${settings.alternativeWhatsapp}` : ''}
+                  </span>
                 </span>
                 <ArrowRight size={18} className="ldr-power-btn-arrow" />
               </a>
@@ -380,17 +410,22 @@ export function HomePage() {
                 </span>
                 <span className="ldr-power-btn-text">
                   <strong>Call Now</strong>
-                  <span>{settings.primaryPhone} • Direct Desk</span>
+                  <span>
+                    {settings.primaryPhone}
+                    {settings.alternativePhone ? ` • Alt: ${settings.alternativePhone}` : ' • Direct Desk'}
+                  </span>
                 </span>
                 <ArrowRight size={18} className="ldr-power-btn-arrow" />
               </a>
             </div>
 
             <div className="ldr-hero-highlights">
-              <span className="ldr-hero-highlight-item">14+ Industry Verticals</span>
+              <span className="ldr-hero-highlight-item">
+                {sectors.length} Industry Verticals
+              </span>
               <span className="ldr-hero-highlight-item">Private &amp; Bulk Hiring</span>
               <span className="ldr-hero-highlight-item">Selected Gov-Sector Job Info</span>
-              {activeJobs.length > 0 && (
+              {vis.liveJobs && activeJobs.length > 0 && (
                 <a href="#job-openings" className="ldr-hero-highlight-link">
                   <span>View {activeJobs.length} Live Opening{activeJobs.length > 1 ? 's' : ''}</span>
                   <ArrowRight size={14} />
@@ -406,7 +441,7 @@ export function HomePage() {
       </section>
 
       {/* 1D. LIVE JOB OPENINGS (POSTED VIA ADMIN PANEL) */}
-      {activeJobs.length > 0 && (
+      {vis.liveJobs && activeJobs.length > 0 && (
         <section className="ldr-section-band" id="job-openings">
           <div className="ldr-container">
             <div className="ldr-section-head is-center">
@@ -530,7 +565,8 @@ export function HomePage() {
       )}
 
       {/* 2. RECRUITMENT & EMPLOYMENT SOLUTIONS (PDF PAGE 3) */}
-      <section className="ldr-section">
+      {vis.services && (
+        <section className="ldr-section">
         <div className="ldr-container">
           <div className="ldr-section-head is-center">
             <span className="ldr-eyebrow">What We Do For You</span>
@@ -587,8 +623,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 3. DUAL ACTION PROMO: CANDIDATE SEND CV (WHATSAPP + EMAIL) & EMPLOYER HIRING DESK */}
+      {vis.directActionDesk && (
       <section className="ldr-section-band" id="send-cv-whatsapp">
         <div className="ldr-container">
           <div className="ldr-section-head is-center">
@@ -599,7 +637,8 @@ export function HomePage() {
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
               Fast, human-assisted coordination through our official WhatsApp,
-              direct Email ({settings.email}), and recruitment phone line ({settings.primaryPhone}).
+              direct Email ({settings.email}), and recruitment phone line (
+              {phones.map((p) => p.display).join(' / ')}).
             </p>
           </div>
 
@@ -714,7 +753,7 @@ export function HomePage() {
                         onChange={(e) => setEmpSector(e.target.value)}
                       >
                         <option value="">Select Industry</option>
-                        {INDUSTRIES_LIST.map((ind) => (
+                        {sectors.map((ind) => (
                           <option key={ind.id} value={ind.name}>
                             {ind.name}
                           </option>
@@ -815,7 +854,7 @@ export function HomePage() {
                     </Link>
                     . Direct phone lines:{' '}
                     {phones.map((p, idx) => (
-                      <span key={p.raw + p.display}>
+                      <span key={`${p.raw}-${idx}`}>
                         <a href={p.telHref} style={{ color: '#FFFFFF', fontWeight: 700 }}>
                           {p.display}
                         </a>
@@ -864,8 +903,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
-      {/* 4. WHO WE ARE & 14 INDUSTRIES BAND */}
+      {/* 4. WHO WE ARE & INDUSTRIES BAND */}
+      {vis.industries && (
       <section className="ldr-section-deep">
         <div className="ldr-container">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 28 }}>
@@ -889,7 +930,7 @@ export function HomePage() {
 
             <div>
               <h3 style={{ fontSize: 22, color: 'var(--gold)', marginBottom: 16 }}>
-                14 Industries We Serve
+                {sectors.length} Industries We Serve
               </h3>
               <div
                 style={{
@@ -899,7 +940,7 @@ export function HomePage() {
                   marginBottom: 26,
                 }}
               >
-                {INDUSTRIES_LIST.map((industry) => (
+                {sectors.map((industry) => (
                   <Link
                     key={industry.id}
                     to={`/industries/${industry.slug}`}
@@ -931,7 +972,10 @@ export function HomePage() {
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                <PillRouteButton to="/industries" label="Explore All 14 Industries" />
+                <PillRouteButton
+                  to="/industries"
+                  label={`Explore All ${sectors.length} Industries`}
+                />
                 <SendCvWhatsAppButton label="Send CV to WhatsApp" />
                 <SendCvEmailButton label="Send CV via Email" />
                 <CallNowButton />
@@ -940,8 +984,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 5. OUR RECRUITMENT PROCESS (PDF PAGE 5: 01 - 06) */}
+      {vis.recruitmentProcess && (
       <section className="ldr-section">
         <div className="ldr-container">
           <div className="ldr-section-head is-center">
@@ -1014,8 +1060,10 @@ export function HomePage() {
           </p>
         </div>
       </section>
+      )}
 
       {/* 6. AREA OF SERVICE — CAREERS & RECRUITMENT ACROSS INDIA (PDF PAGE 7 & PAGE 10) */}
+      {vis.panIndia && (
       <section className="ldr-section-band">
         <div className="ldr-container">
           <div className="ldr-section-head is-center">
@@ -1100,7 +1148,7 @@ export function HomePage() {
               marginBottom: 26,
             }}
           >
-            {SITE_CONFIG.panIndiaCities.map((city) => {
+            {settings.panIndiaCities.map((city) => {
               const queryCity = city.replace(' NCR', '').split('&')[0].trim();
               return (
                 <Link
@@ -1115,177 +1163,145 @@ export function HomePage() {
             })}
           </div>
 
-          <div
-            style={{
-              maxWidth: 820,
-              margin: '0 auto',
-              background: 'rgba(16, 28, 48, 0.85)',
-              border: '1px solid var(--gold-border)',
-              borderRadius: 12,
-              padding: '14px 18px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-              textAlign: 'center',
-              fontSize: 13.5,
-              color: '#FFFFFF',
-            }}
-          >
-            <ShieldAlert size={18} color="#D4AF4A" style={{ flexShrink: 0 }} />
-            <span>
-              <strong>Important Note:</strong> {settings.govDisclaimer}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. STATUTORY CREDENTIALS, REGISTRATIONS & WEBSITE RULES (PDF PAGES 11-14) */}
-      <section className="ldr-section">
-        <div className="ldr-container">
-          <div className="ldr-section-head is-center">
-            <span className="ldr-eyebrow">Verified Registrations &amp; Website Rules</span>
-            <h2 className="ldr-section-title">
-              Statutory Credentials &amp; Compliance Framework
-            </h2>
-            <div className="ldr-gold-rule" />
-            <p className="ldr-section-subtitle">
-              Officially registered, ISO 9001:2015 certified, and governed by clear
-              candidate and employer transparency rules.
-            </p>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
-              gap: 20,
-              marginBottom: 30,
-            }}
-          >
-            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <Award size={22} color="#D4AF4A" />
-                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
-                  ISO 9001:2015 Certified
-                </h3>
-              </div>
-              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
-                Cert. No: {SITE_CONFIG.registrations.isoCertificateNo}
-              </p>
-              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
-                IAF &amp; EGAC Accredited QMS ({SITE_CONFIG.registrations.isoIssueDate} to{' '}
-                {SITE_CONFIG.registrations.isoExpiryDate}). Scope:{' '}
-                {SITE_CONFIG.registrations.isoScope}.
-              </p>
-            </div>
-
-            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <FileBadge2 size={22} color="#D4AF4A" />
-                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
-                  GST Registered (REG-06)
-                </h3>
-              </div>
-              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
-                GSTIN: {SITE_CONFIG.registrations.gstin}
-              </p>
-              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
-                Trade Name: {SITE_CONFIG.registrations.tradeName} •{' '}
-                {SITE_CONFIG.registrations.constitution} (Proprietor:{' '}
-                {SITE_CONFIG.registrations.legalName}, Regular since{' '}
-                {SITE_CONFIG.registrations.gstValidFrom}).
-              </p>
-            </div>
-
-            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <ShieldCheck size={22} color="#D4AF4A" />
-                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
-                  Delhi Labour Dept. (Form C)
-                </h3>
-              </div>
-              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
-                Reg. No: {SITE_CONFIG.registrations.labourCertificateNo}
-              </p>
-              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
-                Delhi Shops &amp; Establishment Act, 1954 (Dated{' '}
-                {SITE_CONFIG.registrations.labourRegistrationDate}) • Nature:{' '}
-                {SITE_CONFIG.registrations.labourNatureOfBusiness}.
-              </p>
-            </div>
-
-            <div className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <Building2 size={22} color="#D4AF4A" />
-                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
-                  MSME Udyam Registered
-                </h3>
-              </div>
-              <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
-                {SITE_CONFIG.registrations.udyamNumber}
-              </p>
-              <p style={{ fontSize: 13.5, marginBottom: 0 }}>
-                {SITE_CONFIG.registrations.udyamEnterpriseType} • Incorporated{' '}
-                {SITE_CONFIG.registrations.incorporatedOn}. Covers Employment
-                Placement, HR Provision, Passenger Mobility &amp; Parking
-                Management.
-              </p>
-            </div>
-          </div>
-
-          {/* Website Rules & Compliance Quick Links */}
-          <div className="ldr-panel" style={{ borderColor: 'var(--gold-border)' }}>
+          {vis.govDisclaimer && settings.govDisclaimer && (
             <div
               style={{
+                maxWidth: 820,
+                margin: '0 auto',
+                background: 'rgba(16, 28, 48, 0.85)',
+                border: '1px solid var(--gold-border)',
+                borderRadius: 12,
+                padding: '14px 18px',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginBottom: 16,
-              }}
-            >
-              <div>
-                <h3 style={{ fontSize: 21, color: 'var(--gold)', marginBottom: 4 }}>
-                  Website Rules, Candidate Guidelines &amp; Legal Policies
-                </h3>
-                <p style={{ fontSize: 14, marginBottom: 0 }}>
-                  Review our official compliance rules covering free CV submission,
-                  anti-fraud verification, employer agreements, and data privacy.
-                </p>
-              </div>
-              <PillRouteButton
-                to="/terms-and-conditions"
-                label="Read All Website Rules"
-                compact={true}
-              />
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
+                justifyContent: 'center',
                 gap: 10,
+                textAlign: 'center',
+                fontSize: 13.5,
+                color: '#FFFFFF',
               }}
             >
-              {POLICY_DOCUMENTS.map((doc) => (
-                <Link
-                  key={doc.slug}
-                  to={`/${doc.slug}`}
-                  className="ldr-sidebar-link"
-                  style={{ borderColor: 'var(--border-navy)' }}
-                >
-                  <span>{doc.shortTitle}</span>
-                  <ArrowRight size={14} color="#D4AF4A" />
-                </Link>
-              ))}
+              <ShieldAlert size={18} color="#D4AF4A" style={{ flexShrink: 0 }} />
+              <span>
+                <strong>Important Note:</strong> {settings.govDisclaimer}
+              </span>
             </div>
-          </div>
+          )}
         </div>
       </section>
+      )}
+
+      {/* 7. STATUTORY CREDENTIALS, REGISTRATIONS & WEBSITE RULES (PDF PAGES 11-14) */}
+      {((vis.legalDocuments && legalDocs.length > 0) || (vis.policiesSection && policies.length > 0)) && (
+      <section className="ldr-section">
+        <div className="ldr-container">
+          {vis.legalDocuments && legalDocs.length > 0 && (
+            <>
+              <div className="ldr-section-head is-center">
+                <span className="ldr-eyebrow">Verified Registrations &amp; Website Rules</span>
+                <h2 className="ldr-section-title">
+                  Statutory Credentials &amp; Compliance Framework
+                </h2>
+                <div className="ldr-gold-rule" />
+                <p className="ldr-section-subtitle">
+                  Officially registered, ISO 9001:2015 certified, and governed by clear
+                  candidate and employer transparency rules.
+                </p>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
+                  gap: 20,
+                  marginBottom: 30,
+                }}
+              >
+                {legalDocs.map((docItem) => (
+                  <div key={docItem.id} className="ldr-panel" style={{ borderTop: '4px solid var(--gold)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                      <LegalDocIcon category={docItem.category} />
+                      <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
+                        {docItem.title}
+                      </h3>
+                    </div>
+                    <p style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 700, marginBottom: 6 }}>
+                      {docItem.registrationNumber}
+                    </p>
+                    <p style={{ fontSize: 13.5, marginBottom: docItem.documentUrl ? 10 : 0 }}>
+                      {docItem.description}
+                      {(docItem.validFrom || docItem.validUntil) &&
+                        ` (${[docItem.validFrom, docItem.validUntil].filter(Boolean).join(' to ')})`}
+                    </p>
+                    {docItem.documentUrl && (
+                      <DocumentViewerLink
+                        url={docItem.documentUrl}
+                        title={docItem.title}
+                        label="View Certificate / Document"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Website Rules & Compliance Quick Links */}
+          {vis.policiesSection && policies.length > 0 && (
+            <div className="ldr-panel" style={{ borderColor: 'var(--gold-border)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <div>
+                  <h3 style={{ fontSize: 21, color: 'var(--gold)', marginBottom: 4 }}>
+                    Website Rules, Candidate Guidelines &amp; Legal Policies
+                  </h3>
+                  <p style={{ fontSize: 14, marginBottom: 0 }}>
+                    Review our official compliance rules covering free CV submission,
+                    anti-fraud verification, employer agreements, and data privacy.
+                  </p>
+                </div>
+                <PillRouteButton
+                  to={`/${policies[0]?.slug || 'terms-and-conditions'}`}
+                  label="Read All Website Rules"
+                  compact={true}
+                />
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
+                  gap: 10,
+                }}
+              >
+                {policies.map((docItem) => (
+                  <Link
+                    key={docItem.slug}
+                    to={`/${docItem.slug}`}
+                    className="ldr-sidebar-link"
+                    style={{ borderColor: 'var(--border-navy)' }}
+                  >
+                    <span>{docItem.shortTitle}</span>
+                    <ArrowRight size={14} color="#D4AF4A" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+      )}
 
       {/* 8. ABOUT SPLIT SECTION */}
+      {vis.aboutSection && (
       <section className="ldr-section-band">
         <div className="ldr-container">
           <div className="ldr-about-split">
@@ -1301,7 +1317,7 @@ export function HomePage() {
                 className="ldr-about-img-sub"
               />
               <div className="ldr-experience-box">
-                <h3>14+</h3>
+                <h3>{sectors.length}+</h3>
                 <p>Industry Sectors Covered Nationwide Across India</p>
               </div>
             </div>
@@ -1320,8 +1336,7 @@ export function HomePage() {
                 We focus on candidate outreach, screening, interview
                 coordination, employer communication and recruitment
                 support—helping candidates and businesses navigate recruitment
-                steps with clarity from our Burari (North Delhi) Registered Head
-                Office and Manesar (Gurugram) Branch Office.
+                steps with clarity across our active office hubs ({branchHubSummary}).
               </p>
 
               <div
@@ -1342,11 +1357,10 @@ export function HomePage() {
                 </div>
                 <div className="ldr-panel" style={{ padding: 16 }}>
                   <strong style={{ color: 'var(--gold)', display: 'block', marginBottom: 4 }}>
-                    Dual NCR Hubs
+                    Active Office Hubs ({branches.length})
                   </strong>
                   <span style={{ fontSize: 13.5 }}>
-                    Registered Head Office in Burari (North Delhi) &amp; IMT
-                    Manesar Branch serving Pan-India mandates.
+                    {branchHubSummary} serving Pan-India recruitment mandates.
                   </span>
                 </div>
               </div>
@@ -1360,8 +1374,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 9. CANDIDATE SCREENING & WHY CHOOSE US */}
+      {vis.screeningQuality && (
       <section className="ldr-why-choose-section">
         <div className="ldr-container">
           <div className="ldr-about-split">
@@ -1419,28 +1435,32 @@ export function HomePage() {
                 ))}
               </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 20,
-                  justifyContent: 'flex-start',
-                }}
-              >
-                {QUALITY_METRICS.map((metric) => (
-                  <CircularGauge
-                    key={metric.label}
-                    percent={metric.percent}
-                    label={metric.label}
-                  />
-                ))}
-              </div>
+              {settings.qualityMetrics.length > 0 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 20,
+                    justifyContent: 'flex-start',
+                  }}
+                >
+                  {settings.qualityMetrics.map((metric) => (
+                    <CircularGauge
+                      key={metric.label}
+                      percent={metric.percent}
+                      label={metric.label}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </section>
+      )}
 
       {/* 10. OVERLAPPING CTA STRIP (PDF PAGE 7 BANNER) */}
+      {vis.ctaStrip && (
       <section className="ldr-cta-overlap-wrap">
         <div className="ldr-container">
           <div className="ldr-cta-overlap-card">
@@ -1480,7 +1500,7 @@ export function HomePage() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 15 }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Call Direct:</span>
                   {phones.map((p, idx) => (
-                    <span key={p.raw + p.display}>
+                    <span key={`${p.raw}-${idx}`}>
                       <a
                         href={p.telHref}
                         style={{ color: '#FFFFFF', fontWeight: 800 }}
@@ -1509,8 +1529,10 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 11. PORTAL ACCESS STRIP */}
+      {vis.portalCards && (
       <section className="ldr-section-band">
         <div className="ldr-container">
           <div
@@ -1564,6 +1586,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
     </>
   );
 }

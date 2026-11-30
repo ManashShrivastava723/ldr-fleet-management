@@ -15,6 +15,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   query,
   serverTimestamp,
   setDoc,
@@ -33,6 +34,11 @@ export interface UserProfile {
   city: string;
   companyName?: string;
   createdAtMs?: number;
+  loginCount?: number;
+  logoutCount?: number;
+  lastLoginAtMs?: number;
+  lastLogoutAtMs?: number;
+  isCurrentlyLoggedIn?: boolean;
 }
 
 export interface CandidateApplicationRecord {
@@ -65,10 +71,125 @@ export interface EmployerMandateRecord {
   createdAtMs: number;
 }
 
+export interface ContactInquiryRecord {
+  id: string;
+  userId: string | null;
+  inquiryType: string;
+  name: string;
+  phone: string;
+  message: string;
+  status: string;
+  createdAtMs: number;
+}
+
 export interface SaveResult {
   saved: boolean;
   id?: string;
   warning?: string;
+}
+
+const PORTAL_SESSION_ROLE_KEY = 'ldr_portal_session_role';
+const PORTAL_SESSION_ID_KEY = 'ldr_portal_session_id';
+
+function createPortalSessionId(): string {
+  return `ps_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function savePortalSessionMeta(role: PortalRole, sessionId: string) {
+  try {
+    sessionStorage.setItem(PORTAL_SESSION_ROLE_KEY, role);
+    sessionStorage.setItem(PORTAL_SESSION_ID_KEY, sessionId);
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+function readPortalSessionMeta(): { role: PortalRole | null; sessionId: string | null } {
+  try {
+    const rawRole = sessionStorage.getItem(PORTAL_SESSION_ROLE_KEY);
+    const role: PortalRole | null =
+      rawRole === 'employer' ? 'employer' : rawRole === 'employee' ? 'employee' : null;
+    const sessionId = sessionStorage.getItem(PORTAL_SESSION_ID_KEY);
+    return { role, sessionId };
+  } catch {
+    return { role: null, sessionId: null };
+  }
+}
+
+function clearPortalSessionMeta() {
+  try {
+    sessionStorage.removeItem(PORTAL_SESSION_ROLE_KEY);
+    sessionStorage.removeItem(PORTAL_SESSION_ID_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+async function recordPortalLoginStats(params: {
+  user: User;
+  role: PortalRole;
+  action: 'login' | 'register';
+  fullName?: string;
+  companyName?: string;
+}) {
+  const nowMs = Date.now();
+  const sessionId = createPortalSessionId();
+  savePortalSessionMeta(params.role, sessionId);
+
+  const counterPatch: Record<string, unknown> = {
+    totalLogins: increment(1),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (params.role === 'employer') {
+    counterPatch.employerLogins = increment(1);
+    counterPatch.lastEmployerLoginAtMs = nowMs;
+    if (params.action === 'register') {
+      counterPatch.employerRegistrations = increment(1);
+    }
+  } else {
+    counterPatch.employeeLogins = increment(1);
+    counterPatch.lastEmployeeLoginAtMs = nowMs;
+    if (params.action === 'register') {
+      counterPatch.employeeRegistrations = increment(1);
+    }
+  }
+
+  try {
+    await Promise.all([
+      setDoc(doc(db, 'portalStats', 'loginCounters'), counterPatch, { merge: true }),
+      setDoc(
+        doc(db, 'users', params.user.uid),
+        {
+          uid: params.user.uid,
+          role: params.role,
+          email: (params.user.email ?? '').toLowerCase(),
+          ...(params.fullName ? { fullName: params.fullName } : {}),
+          ...(params.companyName ? { companyName: params.companyName } : {}),
+          loginCount: increment(1),
+          lastLoginAtMs: nowMs,
+          isCurrentlyLoggedIn: true,
+          lastSessionId: sessionId,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      ),
+      addDoc(collection(db, 'portalLoginEvents'), {
+        uid: params.user.uid,
+        email: (params.user.email ?? '').toLowerCase(),
+        displayName:
+          params.fullName || params.user.displayName || params.user.email || 'Portal User',
+        companyName: params.companyName || '',
+        role: params.role,
+        action: params.action,
+        sessionId,
+        timestampMs: nowMs,
+        createdAt: serverTimestamp(),
+      }),
+    ]);
+  } catch {
+    // Non-blocking: Firebase Auth succeeded even if Firestore logging rules aren't active
+  }
 }
 
 export function mapFirebaseError(error: unknown): string {
@@ -117,6 +238,11 @@ export async function fetchUserProfile(uid: string): Promise<UserProfile | null>
       city: String(data.city ?? ''),
       companyName: data.companyName ? String(data.companyName) : undefined,
       createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : undefined,
+      loginCount: typeof data.loginCount === 'number' ? data.loginCount : undefined,
+      logoutCount: typeof data.logoutCount === 'number' ? data.logoutCount : undefined,
+      lastLoginAtMs: typeof data.lastLoginAtMs === 'number' ? data.lastLoginAtMs : undefined,
+      lastLogoutAtMs: typeof data.lastLogoutAtMs === 'number' ? data.lastLogoutAtMs : undefined,
+      isCurrentlyLoggedIn: Boolean(data.isCurrentlyLoggedIn),
     };
   } catch {
     return null;
@@ -156,11 +282,17 @@ export async function registerPortalUser(input: {
     city: input.city.trim(),
     companyName: input.companyName?.trim() || undefined,
     createdAtMs: nowMs,
+    loginCount: 1,
+    logoutCount: 0,
+    lastLoginAtMs: nowMs,
+    isCurrentlyLoggedIn: true,
   };
 
   try {
     await setDoc(doc(db, 'users', cred.user.uid), {
       ...profile,
+      // recordPortalLoginStats atomically increments loginCount by 1
+      loginCount: 0,
       companyName: profile.companyName ?? null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -169,6 +301,14 @@ export async function registerPortalUser(input: {
     // Auth succeeded even if Firestore rules aren't configured yet
   }
 
+  await recordPortalLoginStats({
+    user: cred.user,
+    role: input.role,
+    action: 'register',
+    fullName: profile.fullName,
+    companyName: profile.companyName,
+  });
+
   return { user: cred.user, profile };
 }
 
@@ -176,6 +316,7 @@ export async function loginPortalUser(input: {
   email: string;
   password: string;
   remember?: boolean;
+  expectedRole?: PortalRole;
 }): Promise<{ user: User; profile: UserProfile | null }> {
   await setPersistence(
     auth,
@@ -187,6 +328,16 @@ export async function loginPortalUser(input: {
     input.password,
   );
   const profile = await fetchUserProfile(cred.user.uid);
+  const resolvedRole: PortalRole = profile?.role ?? input.expectedRole ?? 'employee';
+
+  await recordPortalLoginStats({
+    user: cred.user,
+    role: resolvedRole,
+    action: 'login',
+    fullName: profile?.fullName || cred.user.displayName || undefined,
+    companyName: profile?.companyName,
+  });
+
   return { user: cred.user, profile };
 }
 
@@ -195,6 +346,57 @@ export async function sendPortalPasswordReset(email: string): Promise<void> {
 }
 
 export async function logoutPortalUser(): Promise<void> {
+  // IMPORTANT: Write logout stats & events BEFORE signOut(auth) so request.auth is still valid
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    const nowMs = Date.now();
+    const meta = readPortalSessionMeta();
+    const profile = await fetchUserProfile(currentUser.uid);
+    const resolvedRole: PortalRole = profile?.role ?? meta.role ?? 'employee';
+
+    const counterPatch: Record<string, unknown> = {
+      totalLogouts: increment(1),
+      updatedAt: serverTimestamp(),
+    };
+    if (resolvedRole === 'employer') {
+      counterPatch.employerLogouts = increment(1);
+      counterPatch.lastEmployerLogoutAtMs = nowMs;
+    } else {
+      counterPatch.employeeLogouts = increment(1);
+      counterPatch.lastEmployeeLogoutAtMs = nowMs;
+    }
+
+    try {
+      await Promise.all([
+        setDoc(doc(db, 'portalStats', 'loginCounters'), counterPatch, { merge: true }),
+        setDoc(
+          doc(db, 'users', currentUser.uid),
+          {
+            logoutCount: increment(1),
+            lastLogoutAtMs: nowMs,
+            isCurrentlyLoggedIn: false,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true },
+        ),
+        addDoc(collection(db, 'portalLoginEvents'), {
+          uid: currentUser.uid,
+          email: (currentUser.email ?? '').toLowerCase(),
+          displayName: profile?.fullName || currentUser.displayName || currentUser.email || 'Portal User',
+          companyName: profile?.companyName || '',
+          role: resolvedRole,
+          action: 'logout',
+          sessionId: meta.sessionId || '',
+          timestampMs: nowMs,
+          createdAt: serverTimestamp(),
+        }),
+      ]);
+    } catch {
+      // Do not block signOut if Firestore rules or network fail
+    }
+  }
+
+  clearPortalSessionMeta();
   await signOut(auth);
 }
 

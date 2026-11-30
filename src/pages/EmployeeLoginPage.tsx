@@ -20,9 +20,8 @@ import {
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { QuickSendCvWidget } from '../components/QuickSendCvWidget';
 import { useAuth } from '../hooks/useAuth';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 import {
-  SITE_CONFIG,
-  buildWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
@@ -38,6 +37,7 @@ import {
 
 export function EmployeeLoginPage() {
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
+  const { settings, primaryCallHref, buildRawWhatsAppUrl } = useSiteSettings();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   const [email, setEmail] = useState('');
@@ -114,6 +114,7 @@ export function EmployeeLoginPage() {
           email,
           password,
           remember: rememberMe,
+          expectedRole: 'employee',
         });
         await refreshProfile();
         setStatusMessage('Signed in to LDR Employee Portal.');
@@ -160,7 +161,7 @@ export function EmployeeLoginPage() {
     await logoutPortalUser();
   }
 
-  const quickStatusWaHref = buildWhatsAppUrl(
+  const quickStatusWaHref = buildRawWhatsAppUrl(
     `Hello LDR Fleet Management Recruitment Desk,\nI would like to check my Employee / Candidate application status.\nRegistered Email / Name: ${user?.email || email || '[Enter Email / Mobile]'}`,
   );
 
@@ -728,12 +729,12 @@ export function EmployeeLoginPage() {
                 <SendCvWhatsAppButton compact={true} label="Direct WhatsApp Chat" />
                 <SendCvEmailButton compact={true} label="Direct Email CV" />
                 <a
-                  href={SITE_CONFIG.primaryCallHref}
+                  href={primaryCallHref}
                   className="ldr-pill-btn variant-call is-compact"
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <PhoneCall size={13} />
-                    <span>Call {SITE_CONFIG.primaryCallDisplay}</span>
+                    <span>Call {settings.primaryPhone}</span>
                   </span>
                   <span className="ldr-pill-circle">
                     <MessageCircle size={13} />

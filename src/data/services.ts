@@ -45,7 +45,7 @@ export const SERVICES_LIST: ServiceItem[] = [
     shortDesc:
       'Candidate outreach and recruitment coordination across states and regions in India.',
     fullIntro:
-      'LDR Fleet Management operates with nationwide reach from our North Delhi Head Office (Burari) and Manesar (Gurugram) Branch Office, supporting multi-state hiring drives.',
+      'LDR Fleet Management operates with nationwide reach from our North Delhi Head Office (Burari) and regional branch desks including Manesar (Gurugram), supporting multi-state hiring drives.',
     fullDetail:
       'Whether an employer is expanding into industrial corridors in Haryana, Maharashtra, Gujarat, Karnataka, Tamil Nadu, or Eastern India—or a candidate seeks verified roles across states—our multi-state coordination desk bridges regional talent pools smoothly.',
     idealFor: 'Multi-city employers, Pan-India operations, and relocating job seekers',

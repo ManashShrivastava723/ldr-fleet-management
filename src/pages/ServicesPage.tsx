@@ -169,7 +169,7 @@ export function ServicesPage() {
                 </h3>
                 <p style={{ fontSize: 14 }}>
                   Submit your CV directly via WhatsApp or Email, or call our
-                  Burari &amp; Manesar recruitment coordinators.
+                  headquarters &amp; regional recruitment coordinators.
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <SendCvWhatsAppButton compact={true} />

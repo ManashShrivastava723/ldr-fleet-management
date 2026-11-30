@@ -20,12 +20,9 @@ import {
 } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { useAuth } from '../hooks/useAuth';
-import { INDUSTRIES_LIST } from '../data/industries';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 import {
   SITE_CONFIG,
-  buildEmployerMailtoUrl,
-  buildEmployerWhatsAppUrl,
-  buildWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
@@ -42,6 +39,13 @@ import {
 
 export function EmployerLoginPage() {
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
+  const {
+    sectors,
+    phones,
+    buildEmployerWaUrl,
+    buildEmployerMailUrl,
+    buildRawWhatsAppUrl,
+  } = useSiteSettings();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   // Auth form state
@@ -138,6 +142,7 @@ export function EmployerLoginPage() {
           email,
           password,
           remember: rememberCorp,
+          expectedRole: 'employer',
         });
         await refreshProfile();
         setLoginStatus('Signed in to LDR Employer Portal.');
@@ -208,8 +213,8 @@ export function EmployerLoginPage() {
       requirement: details.trim() || undefined,
     };
 
-    const url = buildEmployerWhatsAppUrl(mandateInput);
-    const mailUrl = buildEmployerMailtoUrl(mandateInput);
+    const url = buildEmployerWaUrl(mandateInput);
+    const mailUrl = buildEmployerMailUrl(mandateInput);
     setEmpWaHref(url);
     setEmpMailHref(mailUrl);
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -222,7 +227,7 @@ export function EmployerLoginPage() {
     });
   }
 
-  const resetPinHref = buildWhatsAppUrl(
+  const resetPinHref = buildRawWhatsAppUrl(
     `Hello LDR Fleet Management Corporate Desk,\nWe request Employer Portal credentials / shortlist status for: ${user?.email || email || '[Organization / Email]'}`,
   );
 
@@ -813,7 +818,7 @@ export function EmployerLoginPage() {
                     onChange={(e) => setSector(e.target.value)}
                   >
                     <option value="">Select Industry</option>
-                    {INDUSTRIES_LIST.map((ind) => (
+                    {sectors.map((ind) => (
                       <option key={ind.id} value={ind.name}>
                         {ind.name}
                       </option>
@@ -862,7 +867,7 @@ export function EmployerLoginPage() {
                     </span>
                   </button>
                   <a
-                    href={buildEmployerMailtoUrl({
+                    href={buildEmployerMailUrl({
                       companyName: orgName.trim() || undefined,
                       contactName: hrName.trim() || undefined,
                       phone: hrPhone.trim() || undefined,
@@ -891,13 +896,14 @@ export function EmployerLoginPage() {
                   <PhoneCall size={15} color="#D4AF4A" />
                   <span>
                     Prefer phone? Call{' '}
-                    <a href={SITE_CONFIG.primaryCallHref} style={{ color: 'var(--gold)', fontWeight: 700 }}>
-                      {SITE_CONFIG.primaryCallDisplay}
-                    </a>{' '}
-                    or{' '}
-                    <a href={SITE_CONFIG.phones[1].telHref} style={{ color: 'var(--gold)', fontWeight: 700 }}>
-                      {SITE_CONFIG.phones[1].display}
-                    </a>
+                    {phones.map((p, idx) => (
+                      <span key={`${p.raw}-${idx}`}>
+                        <a href={p.telHref} style={{ color: 'var(--gold)', fontWeight: 700 }}>
+                          {p.display}
+                        </a>
+                        {idx < phones.length - 1 ? ' or ' : ''}
+                      </span>
+                    ))}
                   </span>
                 </div>
 

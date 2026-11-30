@@ -8,20 +8,28 @@ import {
   PhoneCall,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
-import { POLICY_DOCUMENTS } from '../data/policies';
-import { SITE_CONFIG } from '../data/siteConfig';
+import { SITE_CONFIG, buildWhatsAppUrl } from '../data/siteConfig';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export function Footer() {
   const {
     settings,
+    branches,
+    policies,
+    legalDocs,
     primaryCallHref,
     phones,
+    whatsappLines,
     buildCvWhatsAppUrl,
     buildCvMailtoUrl,
   } = useSiteSettings();
   const sendCvHref = buildCvWhatsAppUrl();
   const sendCvEmailHref = buildCvMailtoUrl();
+
+  const legalSummaryText = legalDocs
+    .map((d) => d.registrationLabel || `${d.title}: ${d.registrationNumber}`)
+    .filter(Boolean)
+    .join(' • ');
 
   return (
     <footer className="ldr-footer">
@@ -109,7 +117,7 @@ export function Footer() {
           <div>
             <h4 className="ldr-footer-title">Website Rules &amp; Policies</h4>
             <ul className="ldr-footer-list">
-              {POLICY_DOCUMENTS.map((doc) => (
+              {policies.map((doc) => (
                 <li key={doc.slug}>
                   <Link to={`/${doc.slug}`}>{doc.title}</Link>
                 </li>
@@ -120,34 +128,39 @@ export function Footer() {
           <div>
             <h4 className="ldr-footer-title">Connect With Us</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 14 }}>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <MapPin size={17} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
-                <div>
-                  <strong style={{ color: '#FFFFFF', display: 'block', fontSize: 13 }}>
-                    {SITE_CONFIG.offices.headOffice.badge}
-                  </strong>
-                  <span>{settings.headOfficeAddress}</span>
+              {branches.map((branch) => (
+                <div key={branch.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <MapPin size={17} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
+                  <div>
+                    <strong style={{ color: '#FFFFFF', display: 'block', fontSize: 13 }}>
+                      {branch.badge || branch.title}
+                    </strong>
+                    <span>{branch.address}</span>
+                    {branch.googleMapsUrl && (
+                      <div>
+                        <a
+                          href={branch.googleMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--gold)', fontSize: 12.5, fontWeight: 700, textDecoration: 'underline' }}
+                        >
+                          Google Maps →
+                        </a>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <MapPin size={17} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
-                <div>
-                  <strong style={{ color: '#FFFFFF', display: 'block', fontSize: 13 }}>
-                    {SITE_CONFIG.offices.branchOffice.badge}
-                  </strong>
-                  <span>{settings.branchOfficeAddress}</span>
-                </div>
-              </div>
+              ))}
 
               <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                 <PhoneCall size={17} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
-                  {phones.map((p) => (
+                  {phones.map((p, idx) => (
                     <a
-                      key={p.raw + p.display}
+                      key={`${p.raw}-${idx}`}
                       href={p.telHref}
                       style={{ color: '#FFFFFF', fontWeight: 700 }}
+                      title={p.label}
                     >
                       {p.display}
                     </a>
@@ -155,16 +168,28 @@ export function Footer() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                <MessageCircle size={17} color="#25D366" style={{ flexShrink: 0 }} />
-                <a
-                  href={sendCvHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: '#25D366', fontWeight: 700 }}
-                >
-                  WhatsApp CV Desk: {settings.whatsappNumber || settings.primaryPhone}
-                </a>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                <MessageCircle size={17} color="#25D366" style={{ flexShrink: 0, marginTop: 3 }} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {whatsappLines.map((w, idx) => (
+                    <a
+                      key={w.raw + idx}
+                      href={
+                        idx === 0
+                          ? sendCvHref
+                          : buildWhatsAppUrl(
+                              'Hello LDR Fleet Management Team, I would like to connect regarding career opportunities or hiring support.',
+                              w.raw,
+                            )
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#25D366', fontWeight: 700 }}
+                    >
+                      {idx === 0 ? `WhatsApp CV Desk: ${w.display}` : `Alt WhatsApp: ${w.display}`}
+                    </a>
+                  ))}
+                </div>
               </div>
 
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -177,57 +202,63 @@ export function Footer() {
           </div>
         </div>
 
-        <div
-          style={{
-            background: 'rgba(24, 40, 74, 0.72)',
-            border: '1px solid var(--gold-border)',
-            borderRadius: 12,
-            padding: '16px 20px',
-            marginBottom: 24,
-            fontSize: 13.5,
-            lineHeight: 1.6,
-          }}
-        >
+        {(settings.sectionVisibility.govDisclaimer ||
+          settings.sectionVisibility.antiFraudNotice ||
+          (settings.sectionVisibility.legalDocuments && legalDocs.length > 0)) && (
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              color: 'var(--gold)',
-              fontWeight: 800,
-              marginBottom: 6,
+              background: 'rgba(24, 40, 74, 0.72)',
+              border: '1px solid var(--gold-border)',
+              borderRadius: 12,
+              padding: '16px 20px',
+              marginBottom: 24,
+              fontSize: 13.5,
+              lineHeight: 1.6,
             }}
           >
-            <AlertTriangle size={16} />
-            <span>Recruitment Disclaimer, Statutory Credentials &amp; Anti-Fraud Notice</span>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                color: 'var(--gold)',
+                fontWeight: 800,
+                marginBottom: 6,
+              }}
+            >
+              <AlertTriangle size={16} />
+              <span>Recruitment Disclaimer, Statutory Credentials &amp; Anti-Fraud Notice</span>
+            </div>
+            {settings.sectionVisibility.govDisclaimer && settings.govDisclaimer && (
+              <p style={{ marginBottom: 6, color: '#FFFFFF', fontWeight: 600 }}>
+                {settings.govDisclaimer}
+              </p>
+            )}
+            {settings.sectionVisibility.legalDocuments && legalSummaryText && (
+              <p style={{ marginBottom: 6, fontSize: 13, color: 'var(--gold)' }}>
+                {legalSummaryText}
+              </p>
+            )}
+            {settings.sectionVisibility.antiFraudNotice && (
+              <p style={{ marginBottom: 0, fontSize: 13 }}>
+                {settings.antiFraudShortNotice}{' '}
+                <Link
+                  to="/recruitment-disclaimer"
+                  style={{ color: 'var(--gold)', fontWeight: 700, textDecoration: 'underline' }}
+                >
+                  Read Full Disclaimer
+                </Link>{' '}
+                •{' '}
+                <Link
+                  to="/anti-fraud-notice"
+                  style={{ color: 'var(--gold)', fontWeight: 700, textDecoration: 'underline' }}
+                >
+                  Anti-Fraud Notice
+                </Link>
+              </p>
+            )}
           </div>
-          <p style={{ marginBottom: 6, color: '#FFFFFF', fontWeight: 600 }}>
-            {settings.govDisclaimer}
-          </p>
-          <p style={{ marginBottom: 6, fontSize: 13, color: 'var(--gold)' }}>
-            Registered Proprietorship: {SITE_CONFIG.registrations.tradeName} • GSTIN:{' '}
-            {SITE_CONFIG.registrations.gstin} • Delhi Labour Reg:{' '}
-            {SITE_CONFIG.registrations.labourCertificateNo} • Udyam:{' '}
-            {SITE_CONFIG.registrations.udyamNumber} • ISO 9001:2015:{' '}
-            {SITE_CONFIG.registrations.isoCertificateNo}
-          </p>
-          <p style={{ marginBottom: 0, fontSize: 13 }}>
-            {settings.antiFraudShortNotice}{' '}
-            <Link
-              to="/recruitment-disclaimer"
-              style={{ color: 'var(--gold)', fontWeight: 700, textDecoration: 'underline' }}
-            >
-              Read Full Disclaimer
-            </Link>{' '}
-            •{' '}
-            <Link
-              to="/anti-fraud-notice"
-              style={{ color: 'var(--gold)', fontWeight: 700, textDecoration: 'underline' }}
-            >
-              Anti-Fraud Notice
-            </Link>
-          </p>
-        </div>
+        )}
 
         <div
           style={{

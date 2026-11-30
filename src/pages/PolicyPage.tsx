@@ -7,15 +7,70 @@ import {
   WhatsAppDirectButton,
 } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { POLICY_DOCUMENTS } from '../data/policies';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 interface PolicyPageProps {
   slug: string;
 }
 
 export function PolicyPage({ slug }: PolicyPageProps) {
-  const doc =
-    POLICY_DOCUMENTS.find((item) => item.slug === slug) ?? POLICY_DOCUMENTS[0];
+  const { policies, allPoliciesLoaded } = useSiteSettings();
+  const doc = policies.find((item) => item.slug === slug);
+
+  if (!doc && !allPoliciesLoaded) {
+    return (
+      <section className="ldr-section">
+        <div className="ldr-container">
+          <div className="ldr-panel" style={{ textAlign: 'center', color: 'var(--gold)' }}>
+            Loading policy document...
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!doc) {
+    return (
+      <>
+        <PageBreadcrumb
+          title="Policy Document Unavailable"
+          subtitle="This policy document is currently unpublished or unavailable."
+          trail={[{ label: 'Website Rules & Policies' }]}
+        />
+        <section className="ldr-section">
+          <div className="ldr-container">
+            <div className="ldr-panel" style={{ borderLeft: '4px solid var(--gold)' }}>
+              <h2>Policy Document Not Available</h2>
+              <p>
+                The requested policy page is currently hidden or removed. You can review our
+                published policies below or return to the home page.
+              </p>
+              {policies.length > 0 && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
+                    gap: 10,
+                    marginBottom: 20,
+                  }}
+                >
+                  {policies.map((item) => (
+                    <Link key={item.slug} to={`/${item.slug}`} className="ldr-sidebar-link">
+                      <span>{item.shortTitle}</span>
+                      <ChevronRight size={15} />
+                    </Link>
+                  ))}
+                </div>
+              )}
+              <Link to="/" className="ldr-pill-btn variant-gold is-compact">
+                Back to Home
+              </Link>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
@@ -43,7 +98,7 @@ export function PolicyPage({ slug }: PolicyPageProps) {
                   Website Rules &amp; Policies
                 </h3>
                 <ul className="ldr-sidebar-list">
-                  {POLICY_DOCUMENTS.map((item) => (
+                  {policies.map((item) => (
                     <li key={item.slug}>
                       <Link
                         to={`/${item.slug}`}
@@ -127,17 +182,20 @@ export function PolicyPage({ slug }: PolicyPageProps) {
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-                {doc.sections.map((sec) => (
-                  <section key={sec.heading}>
+                {doc.sections.map((sec, idx) => (
+                  <section key={`${sec.heading}-${idx}`}>
                     <h3 style={{ fontSize: 19, color: 'var(--gold)', marginBottom: 8 }}>
                       {sec.heading}
                     </h3>
-                    {sec.paragraphs.map((para) => (
-                      <p key={para} style={{ marginBottom: 10 }}>
+                    {sec.paragraphs.map((para, pIdx) => (
+                      <p
+                        key={`${pIdx}-${para.slice(0, 24)}`}
+                        style={{ marginBottom: 10, whiteSpace: 'pre-line' }}
+                      >
                         {para}
                       </p>
                     ))}
-                    {sec.bullets && (
+                    {sec.bullets && sec.bullets.length > 0 && (
                       <ul
                         style={{
                           margin: '8px 0 0',
@@ -148,8 +206,8 @@ export function PolicyPage({ slug }: PolicyPageProps) {
                           gap: 6,
                         }}
                       >
-                        {sec.bullets.map((b) => (
-                          <li key={b}>{b}</li>
+                        {sec.bullets.map((b, bIdx) => (
+                          <li key={`${bIdx}-${b.slice(0, 20)}`}>{b}</li>
                         ))}
                       </ul>
                     )}

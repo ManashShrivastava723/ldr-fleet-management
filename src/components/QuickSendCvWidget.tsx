@@ -1,8 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Mail, MessageCircle, PhoneCall, Send } from 'lucide-react';
-import { INDUSTRIES_LIST } from '../data/industries';
-import { hasValidPhoneDigits, isNonBlank } from '../data/siteConfig';
+import { buildSendCvWhatsAppUrl, hasValidPhoneDigits, isNonBlank } from '../data/siteConfig';
 import { useAuth } from '../hooks/useAuth';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import { saveCandidateApplication } from '../lib/ldrBackend';
@@ -30,7 +29,9 @@ export function QuickSendCvWidget({
   const { user, profile } = useAuth();
   const {
     settings,
+    sectors,
     primaryCallHref,
+    alternativeWhatsappDigits,
     buildCvWhatsAppUrl,
     buildCvMailtoUrl,
     buildCvGmailUrl,
@@ -289,7 +290,7 @@ export function QuickSendCvWidget({
               onChange={(e) => setIndustry(e.target.value)}
             >
               <option value="">Any / All Industries</option>
-              {INDUSTRIES_LIST.map((ind) => (
+              {sectors.map((ind) => (
                 <option key={ind.id} value={ind.name}>
                   {ind.name}
                 </option>
@@ -401,6 +402,22 @@ export function QuickSendCvWidget({
             >
               WhatsApp CV
             </a>
+            {alternativeWhatsappDigits && settings.alternativeWhatsapp && (
+              <>
+                {' • '}
+                <a
+                  href={buildSendCvWhatsAppUrl(instantContext, {
+                    whatsappDigits: alternativeWhatsappDigits,
+                    email: settings.email,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#25D366', fontWeight: 700, textDecoration: 'underline' }}
+                >
+                  Alt WhatsApp ({settings.alternativeWhatsapp})
+                </a>
+              </>
+            )}
             {' • '}
             <a
               href={instantMailHref}

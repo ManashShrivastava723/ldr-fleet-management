@@ -1,17 +1,32 @@
-import { Award, CheckCircle2, FileBadge2, MapPin, ShieldCheck } from 'lucide-react';
+import { Award, CheckCircle2, Clock, ExternalLink, FileBadge2, MapPin, ShieldCheck, UserCheck } from 'lucide-react';
 import {
   CallNowButton,
   PillRouteButton,
   SendCvEmailButton,
   SendCvWhatsAppButton,
 } from '../components/ActionButtons';
+import { DocumentViewerLink } from '../components/DocumentViewerLink';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { SCREENING_PILLARS } from '../data/processAndQuality';
-import { SITE_CONFIG } from '../data/siteConfig';
+import { SITE_CONFIG, normalizeTelHref } from '../data/siteConfig';
 import { useSiteSettings } from '../hooks/useSiteSettings';
+import type { LegalDocCategory } from '../lib/adminBackend';
+
+function LegalDocIcon({ category }: { category: LegalDocCategory }) {
+  switch (category) {
+    case 'Quality':
+      return <Award size={18} color="#D4AF4A" />;
+    case 'Tax':
+      return <FileBadge2 size={18} color="#D4AF4A" />;
+    case 'Labour':
+      return <ShieldCheck size={18} color="#D4AF4A" />;
+    default:
+      return <CheckCircle2 size={18} color="#D4AF4A" />;
+  }
+}
 
 export function AboutPage() {
-  const { settings, media } = useSiteSettings();
+  const { settings, media, branches, legalDocs } = useSiteSettings();
   return (
     <>
       <PageBreadcrumb
@@ -105,204 +120,243 @@ export function AboutPage() {
             </div>
           </div>
 
-          {/* Official Statutory Credentials */}
-          <div
-            className="ldr-panel"
-            style={{ marginBottom: 48, borderColor: 'var(--gold-border)' }}
-          >
-            <div className="ldr-section-head" style={{ marginBottom: 22 }}>
-              <span className="ldr-eyebrow">Official Compliance &amp; Registrations</span>
-              <h2 className="ldr-section-title">
-                Statutory Credentials &amp; Quality Certification
-              </h2>
-              <div className="ldr-gold-rule" />
-            </div>
-
+          {/* Official Statutory Credentials & Legal Documents */}
+          {settings.sectionVisibility.legalDocuments && legalDocs.length > 0 && (
             <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
-                gap: 16,
-              }}
+              className="ldr-panel"
+              style={{ marginBottom: 48, borderColor: 'var(--gold-border)' }}
             >
-              <div
-                style={{
-                  background: 'rgba(16, 28, 48, 0.72)',
-                  border: '1px solid var(--border-navy)',
-                  borderRadius: 12,
-                  padding: 18,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <Award size={18} color="#D4AF4A" />
-                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
-                    ISO 9001:2015 QMS
-                  </h4>
-                </div>
-                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
-                  Cert. No: {SITE_CONFIG.registrations.isoCertificateNo}
-                </p>
-                <p style={{ fontSize: 13, marginBottom: 0 }}>
-                  {SITE_CONFIG.registrations.isoScope} (Valid:{' '}
-                  {SITE_CONFIG.registrations.isoIssueDate} –{' '}
-                  {SITE_CONFIG.registrations.isoExpiryDate}).
-                </p>
+              <div className="ldr-section-head" style={{ marginBottom: 22 }}>
+                <span className="ldr-eyebrow">Official Compliance &amp; Registrations</span>
+                <h2 className="ldr-section-title">
+                  Statutory Credentials &amp; Quality Certification
+                </h2>
+                <div className="ldr-gold-rule" />
               </div>
 
               <div
                 style={{
-                  background: 'rgba(16, 28, 48, 0.72)',
-                  border: '1px solid var(--border-navy)',
-                  borderRadius: 12,
-                  padding: 18,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
+                  gap: 16,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <FileBadge2 size={18} color="#D4AF4A" />
-                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
-                    GST Registration
-                  </h4>
-                </div>
-                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
-                  GSTIN: {SITE_CONFIG.registrations.gstin}
-                </p>
-                <p style={{ fontSize: 13, marginBottom: 0 }}>
-                  Form GST REG-06 • {SITE_CONFIG.registrations.tradeName} (
-                  {SITE_CONFIG.registrations.constitution}:{' '}
-                  {SITE_CONFIG.registrations.legalName}).
-                </p>
-              </div>
-
-              <div
-                style={{
-                  background: 'rgba(16, 28, 48, 0.72)',
-                  border: '1px solid var(--border-navy)',
-                  borderRadius: 12,
-                  padding: 18,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <ShieldCheck size={18} color="#D4AF4A" />
-                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
-                    Delhi Dept. of Labour
-                  </h4>
-                </div>
-                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
-                  Form C Reg. No: {SITE_CONFIG.registrations.labourCertificateNo}
-                </p>
-                <p style={{ fontSize: 13, marginBottom: 0 }}>
-                  Delhi Shops &amp; Establishment Act • Nature:{' '}
-                  {SITE_CONFIG.registrations.labourNatureOfBusiness}.
-                </p>
-              </div>
-
-              <div
-                style={{
-                  background: 'rgba(16, 28, 48, 0.72)',
-                  border: '1px solid var(--border-navy)',
-                  borderRadius: 12,
-                  padding: 18,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <CheckCircle2 size={18} color="#D4AF4A" />
-                  <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
-                    MSME Udyam Registered
-                  </h4>
-                </div>
-                <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
-                  {SITE_CONFIG.registrations.udyamNumber}
-                </p>
-                <p style={{ fontSize: 13, marginBottom: 0 }}>
-                  Incorporated {SITE_CONFIG.registrations.incorporatedOn} • Units:{' '}
-                  {SITE_CONFIG.registrations.udyamUnits.join(' & ')}.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="ldr-panel"
-            style={{ marginBottom: 48, borderColor: 'var(--gold-border)' }}
-          >
-            <div className="ldr-section-head" style={{ marginBottom: 24 }}>
-              <span className="ldr-eyebrow">Quality Framework</span>
-              <h2 className="ldr-section-title">
-                Candidate Screening &amp; Quality Standards
-              </h2>
-              <div className="ldr-gold-rule" />
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
-                gap: 16,
-              }}
-            >
-              {SCREENING_PILLARS.map((pillar) => (
-                <div
-                  key={pillar.id}
-                  style={{
-                    background: 'rgba(16, 28, 48, 0.72)',
-                    border: '1px solid var(--border-navy)',
-                    borderRadius: 12,
-                    padding: 18,
-                    display: 'flex',
-                    gap: 12,
-                  }}
-                >
-                  <CheckCircle2
-                    size={20}
-                    color="#D4AF4A"
-                    style={{ flexShrink: 0, marginTop: 2 }}
-                  />
-                  <div>
-                    <h4 style={{ fontSize: 16, color: 'var(--gold)', marginBottom: 6 }}>
-                      {pillar.title}
-                    </h4>
-                    <p style={{ fontSize: 14, marginBottom: 0 }}>
-                      {pillar.description}
+                {legalDocs.map((docItem) => (
+                  <div
+                    key={docItem.id}
+                    style={{
+                      background: 'rgba(16, 28, 48, 0.72)',
+                      border: '1px solid var(--border-navy)',
+                      borderRadius: 12,
+                      padding: 18,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                      <LegalDocIcon category={docItem.category} />
+                      <h4 style={{ fontSize: 15.5, color: 'var(--gold)', marginBottom: 0 }}>
+                        {docItem.title}
+                      </h4>
+                    </div>
+                    <p style={{ fontSize: 13.5, marginBottom: 4, color: '#FFFFFF', fontWeight: 700 }}>
+                      {docItem.registrationNumber}
                     </p>
+                    {docItem.authority && (
+                      <p style={{ fontSize: 12.5, marginBottom: 4, color: 'var(--text-muted)' }}>
+                        {docItem.authority}
+                      </p>
+                    )}
+                    <p style={{ fontSize: 13, marginBottom: docItem.documentUrl ? 8 : 0 }}>
+                      {docItem.description}
+                      {(docItem.validFrom || docItem.validUntil) &&
+                        ` (${[docItem.validFrom, docItem.validUntil].filter(Boolean).join(' – ')})`}
+                    </p>
+                    {docItem.documentUrl && (
+                      <DocumentViewerLink
+                        url={docItem.documentUrl}
+                        title={docItem.title}
+                        label="View Document"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Dedicated Registered Proprietor / Owner Information (Strictly Isolated From Hiring/Direct Contact) */}
+          {settings.showOwnerInfo && (
+            <div
+              className="ldr-panel"
+              style={{
+                marginBottom: 48,
+                borderColor: 'var(--gold-border)',
+                borderLeft: '4px solid var(--gold)',
+                background: 'rgba(16, 28, 48, 0.76)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                <UserCheck size={20} color="#D4AF4A" />
+                <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 0 }}>
+                  Registered Proprietor / Owner Information
+                </h3>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '8px 24px',
+                  fontSize: 14.5,
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  marginBottom: 8,
+                }}
+              >
+                <span>
+                  {settings.ownerRole}: {settings.ownerName}
+                </span>
+                <span>Trade Name: {SITE_CONFIG.registrations.tradeName}</span>
+                {settings.ownerPhone && <span>Owner Office Line: {settings.ownerPhone}</span>}
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 0 }}>
+                {SITE_CONFIG.ownerInfo.note}
+              </p>
+            </div>
+          )}
+
+          {settings.sectionVisibility.screeningQuality && (
+            <div
+              className="ldr-panel"
+              style={{ marginBottom: 48, borderColor: 'var(--gold-border)' }}
+            >
+              <div className="ldr-section-head" style={{ marginBottom: 24 }}>
+                <span className="ldr-eyebrow">Quality Framework</span>
+                <h2 className="ldr-section-title">
+                  Candidate Screening &amp; Quality Standards
+                </h2>
+                <div className="ldr-gold-rule" />
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+                  gap: 16,
+                }}
+              >
+                {SCREENING_PILLARS.map((pillar) => (
+                  <div
+                    key={pillar.id}
+                    style={{
+                      background: 'rgba(16, 28, 48, 0.72)',
+                      border: '1px solid var(--border-navy)',
+                      borderRadius: 12,
+                      padding: 18,
+                      display: 'flex',
+                      gap: 12,
+                    }}
+                  >
+                    <CheckCircle2
+                      size={20}
+                      color="#D4AF4A"
+                      style={{ flexShrink: 0, marginTop: 2 }}
+                    />
+                    <div>
+                      <h4 style={{ fontSize: 16, color: 'var(--gold)', marginBottom: 6 }}>
+                        {pillar.title}
+                      </h4>
+                      <p style={{ fontSize: 14, marginBottom: 0 }}>
+                        {pillar.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {branches.length > 0 && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+                gap: 22,
+              }}
+            >
+              {branches.map((branch, idx) => (
+                <div key={branch.id} className="ldr-panel">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                    {branch.isHeadOffice ? (
+                      <MapPin size={20} color="#D4AF4A" />
+                    ) : (
+                      <ShieldCheck size={20} color="#D4AF4A" />
+                    )}
+                    <h3 style={{ fontSize: 18, marginBottom: 0 }}>
+                      {branch.badge || branch.title}
+                    </h3>
+                  </div>
+                  <p style={{ fontSize: 14.5, marginBottom: 8 }}>{branch.address}</p>
+                  {branch.details && (
+                    <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
+                      {branch.details}
+                    </p>
+                  )}
+                  {(branch.timings || branch.phone || branch.email) && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '4px 12px',
+                        fontSize: 12.5,
+                        color: 'var(--text-muted)',
+                        marginBottom: 14,
+                      }}
+                    >
+                      {branch.timings && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Clock size={12} color="#D4AF4A" />
+                          {branch.timings}
+                        </span>
+                      )}
+                      {branch.phone && (
+                        <a
+                          href={normalizeTelHref(branch.phone)}
+                          style={{ color: 'var(--gold)', fontWeight: 700 }}
+                        >
+                          {branch.phone}
+                        </a>
+                      )}
+                      {branch.email && (
+                        <a
+                          href={`mailto:${branch.email}`}
+                          style={{ color: '#93C5FD', fontWeight: 700 }}
+                        >
+                          {branch.email}
+                        </a>
+                      )}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    <PillRouteButton
+                      to={idx === 0 ? '/contact' : '/services'}
+                      label={idx === 0 ? 'Contact Office' : 'View Our 8 Solutions'}
+                      compact={true}
+                    />
+                    {branch.googleMapsUrl && (
+                      <a
+                        href={branch.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ldr-pill-btn variant-call is-compact"
+                      >
+                        <span>Google Maps</span>
+                        <ExternalLink size={14} />
+                      </a>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
-              gap: 22,
-            }}
-          >
-            <div className="ldr-panel">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <MapPin size={20} color="#D4AF4A" />
-                <h3 style={{ fontSize: 18, marginBottom: 0 }}>
-                  {SITE_CONFIG.offices.headOffice.badge}
-                </h3>
-              </div>
-              <p style={{ fontSize: 14.5, marginBottom: 14 }}>
-                {settings.headOfficeAddress}
-              </p>
-              <PillRouteButton to="/contact" label="Contact Head Office" compact={true} />
-            </div>
-
-            <div className="ldr-panel">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <ShieldCheck size={20} color="#D4AF4A" />
-                <h3 style={{ fontSize: 18, marginBottom: 0 }}>
-                  {SITE_CONFIG.offices.branchOffice.badge}
-                </h3>
-              </div>
-              <p style={{ fontSize: 14.5, marginBottom: 14 }}>
-                {settings.branchOfficeAddress}
-              </p>
-              <PillRouteButton to="/services" label="View Our 8 Solutions" compact={true} />
-            </div>
-          </div>
+          )}
         </div>
       </section>
     </>

@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle,
+  Activity,
   Briefcase,
-  CheckCircle2,
+  Building2,
   ChevronDown,
   ChevronUp,
   Copy,
   ExternalLink,
   Eye,
   EyeOff,
+  FileBadge2,
   Image as ImageIcon,
+  Layers,
   LayoutDashboard,
   Lock,
   LogOut,
+  MapPin,
   Megaphone,
   Menu,
   Phone,
@@ -21,31 +24,59 @@ import {
   RotateCcw,
   Save,
   Search,
+  Shield,
+  ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   Upload,
+  UserCheck,
+  UserCog,
+  Users,
   X,
 } from 'lucide-react';
-import { INDUSTRIES_LIST } from '../data/industries';
+import { AdminBranchesPanel } from '../components/admin/AdminBranchesPanel';
+import { AdminDashboardControlPanel } from '../components/admin/AdminDashboardControlPanel';
+import { AdminJobSectorsPanel } from '../components/admin/AdminJobSectorsPanel';
+import { AdminLegalDocsPanel } from '../components/admin/AdminLegalDocsPanel';
+import { AdminPoliciesPanel } from '../components/admin/AdminPoliciesPanel';
+import { AdminPortalLogsPanel } from '../components/admin/AdminPortalLogsPanel';
+import { AdminAlert } from '../components/admin/AdminShared';
+import {
+  AdminAuditLogsPanel,
+  AdminStaffManagementPanel,
+} from '../components/admin/AdminStaffAndAuditPanel';
+import { SITE_CONFIG, isOwnerPhoneNumber, stripOwnerNumberFromText } from '../data/siteConfig';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import {
+  DEFAULT_BRANCHES,
   DEFAULT_HERO_SLIDES,
+  DEFAULT_JOB_SECTORS,
+  DEFAULT_LEGAL_DOCUMENTS,
+  DEFAULT_MANAGED_POLICIES,
   DEFAULT_SITE_SETTINGS,
+  EMPTY_PORTAL_COUNTERS,
   addHeroSlide,
   addJobPosting,
   addNotice,
+  checkAdminFirestorePermissionError,
   compressImageForFirestore,
   deleteHeroSlide,
   deleteJobPosting,
   deleteNotice,
-  fetchHeroSlides,
+  fetchBranchesState,
+  fetchHeroSlidesState,
   fetchJobPostings,
+  fetchJobSectorsState,
+  fetchLegalDocsState,
   fetchNoticesState,
+  fetchPoliciesState,
+  fetchPortalLoginAnalytics,
   formatAdminError,
-  isPermissionDeniedError,
+  reorderHeroSlides,
   resetHeroSlidesToDefault,
   resetSiteMediaSlot,
   saveSiteMediaSlot,
-  saveSiteSettings,
+  saveSiteSettingsPatch,
   seedDefaultHeroSlides,
   seedDefaultNotices,
   updateHeroSlide,
@@ -56,30 +87,32 @@ import {
   type JobEmploymentType,
   type JobPosting,
   type JobSectorCategory,
+  type PortalLoginCounters,
   type SiteMediaSlotKey,
   type SiteSettings,
 } from '../lib/adminBackend';
-
-const ADMIN_PASSWORD = 'ldrfleet@admin';
-const SESSION_KEY = 'ldr_admin_auth';
-
-type AdminTab = 'dashboard' | 'jobs' | 'notices' | 'hero' | 'contact';
-
-const FIRESTORE_RULES_SNIPPET = `rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-    match /jobs/{jobId} { allow read: if true; allow create, update, delete: if request.auth != null; }
-    match /jobPostings/{docId} { allow read, write: if true; }
-    match /adminHeroSlides/{docId} { allow read, write: if true; }
-    match /adminNotices/{docId} { allow read, write: if true; }
-    match /adminSettings/{docId} { allow read, write: if true; }
-    match /adminMedia/{docId} { allow read, write: if true; }
-    match /candidateApplications/{docId} { allow create: if true; allow read: if request.auth != null; }
-    match /employerMandates/{docId} { allow create: if true; allow read: if request.auth != null; }
-    match /contactInquiries/{docId} { allow create: if true; }
-  }
-}`;
+import {
+  canAccessAdminTab,
+  isMainAdmin,
+  listGrantedPermissionLabels,
+  type AdminRole,
+  type AdminSession,
+  type AdminTab,
+} from '../lib/adminPermissions';
+import {
+  authenticateMainAdmin,
+  authenticateStaffEmployee,
+  clearAdminSessionLocally,
+  fetchAdminAuditLogs,
+  fetchStaffAccounts,
+  heartbeatAndVerifySession,
+  loadAdminSessionLocally,
+  logAdminAuditAction,
+  recordAdminLogout,
+  saveAdminSessionLocally,
+  sendUnloadLogoutBeacon,
+  subscribeToStaffAccountStatus,
+} from '../lib/adminStaffBackend';
 
 const CROP_PRESETS = [
   { label: 'Center Balance', value: 'center center' },
@@ -89,91 +122,40 @@ const CROP_PRESETS = [
   { label: 'Lower Focus', value: 'center 75%' },
 ];
 
-/* ─── Status Alert Banner ─── */
+/* ─── Segregated Main Admin vs Staff Employee Auth Gate ─── */
 
-function AdminAlert({
-  error,
-  success,
-  onClear,
+function AdminLogin({
+  initialNotice,
+  onAuth,
 }: {
-  error: string;
-  success?: string;
-  onClear: () => void;
+  initialNotice?: string;
+  onAuth: (session: AdminSession) => void;
 }) {
-  const [copied, setCopied] = useState(false);
-
-  if (!error && !success) return null;
-
-  if (success && !error) {
-    return (
-      <div className="admin-alert is-success" role="status">
-        <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1 }}>{success}</span>
-        <button type="button" className="admin-alert-close" onClick={onClear} aria-label="Dismiss">
-          <X size={15} />
-        </button>
-      </div>
-    );
-  }
-
-  const showRulesHelp = isPermissionDeniedError(error);
-
-  return (
-    <div className="admin-alert is-error" role="alert">
-      <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-      <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 700, marginBottom: showRulesHelp ? 8 : 0 }}>{error}</div>
-        {showRulesHelp && (
-          <div style={{ fontSize: 12.5, lineHeight: 1.55, opacity: 0.95 }}>
-            <div>
-              <strong>Quick Fix (30 sec):</strong> Go to{' '}
-              <a
-                href="https://console.firebase.google.com/project/ldr-fleet-b1f90/firestore/rules"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: 'var(--gold)', textDecoration: 'underline', fontWeight: 700 }}
-              >
-                Firebase Console → Firestore Rules
-              </a>
-              , paste these rules, and click <strong>Publish</strong>:
-            </div>
-            <pre className="admin-rules-code">{FIRESTORE_RULES_SNIPPET}</pre>
-            <button
-              type="button"
-              className="admin-action-btn"
-              onClick={() => {
-                void navigator.clipboard?.writeText(FIRESTORE_RULES_SNIPPET).then(() => {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
-                });
-              }}
-            >
-              <Copy size={13} />
-              <span>{copied ? 'Copied Rules!' : 'Copy Firestore Rules'}</span>
-            </button>
-          </div>
-        )}
-      </div>
-      <button type="button" className="admin-alert-close" onClick={onClear} aria-label="Dismiss">
-        <X size={15} />
-      </button>
-    </div>
-  );
-}
-
-/* ─── Admin Auth Gate ─── */
-
-function AdminLogin({ onAuth }: { onAuth: () => void }) {
+  const [roleTab, setRoleTab] = useState<AdminRole>('main_admin');
+  const [loginId, setLoginId] = useState('');
   const [pw, setPw] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [err, setErr] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState(initialNotice || '');
 
-  function handleLogin() {
-    if (pw === ADMIN_PASSWORD) {
-      sessionStorage.setItem(SESSION_KEY, '1');
-      onAuth();
-    } else {
-      setErr('Incorrect admin password. Please try again.');
+  useEffect(() => {
+    if (initialNotice) setErr(initialNotice);
+  }, [initialNotice]);
+
+  async function handleLogin() {
+    if (submitting) return;
+    setErr('');
+    setSubmitting(true);
+    try {
+      const session =
+        roleTab === 'main_admin'
+          ? await authenticateMainAdmin(loginId, pw)
+          : await authenticateStaffEmployee(loginId, pw);
+      onAuth(session);
+    } catch (error) {
+      setErr(formatAdminError(error));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -191,57 +173,136 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            marginBottom: 16,
+            marginBottom: 14,
           }}
         >
-          <Lock size={26} />
+          {roleTab === 'main_admin' ? <Shield size={26} /> : <Lock size={26} />}
         </div>
-        <h1 style={{ fontSize: 26, color: 'var(--gold)', marginBottom: 6 }}>
-          LDR Admin Panel
+
+        <h1 style={{ fontSize: 25, color: 'var(--gold)', marginBottom: 6 }}>
+          LDR Fleet Control Center
         </h1>
-        <p style={{ fontSize: 14, marginBottom: 22, color: 'var(--text-secondary)' }}>
-          Manage Job Postings, Notice Board, Hero Photos &amp; Contact Settings
+        <p style={{ fontSize: 13.5, marginBottom: 18, color: 'var(--text-secondary)' }}>
+          {roleTab === 'main_admin'
+            ? 'Main Admin Panel — Full authority over website, staff IDs & audit logs.'
+            : 'Employee Panel — Sign in with the Employee ID & Password assigned by Main Admin.'}
         </p>
 
-        <div style={{ position: 'relative', marginBottom: 12 }}>
-          <input
-            type={showPw ? 'text' : 'password'}
-            className="ldr-input"
-            placeholder="Enter Admin Password"
-            value={pw}
-            onChange={(e) => {
-              setPw(e.target.value);
-              setErr('');
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleLogin();
-            }}
-            style={{ paddingRight: 44 }}
-            autoFocus
-          />
+        {/* Segregated Portal Switcher */}
+        <div className="admin-role-tabs" role="tablist" aria-label="Admin Portal Role">
           <button
             type="button"
-            onClick={() => setShowPw((v) => !v)}
-            aria-label={showPw ? 'Hide password' : 'Show password'}
-            style={{
-              position: 'absolute',
-              right: 10,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: 4,
-              display: 'inline-flex',
+            role="tab"
+            aria-selected={roleTab === 'main_admin'}
+            className={`admin-role-tab ${roleTab === 'main_admin' ? 'is-active' : ''}`}
+            onClick={() => {
+              setRoleTab('main_admin');
+              setErr('');
             }}
           >
-            {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+            <Shield size={15} />
+            <span>Main Admin</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={roleTab === 'staff'}
+            className={`admin-role-tab ${roleTab === 'staff' ? 'is-active' : ''}`}
+            onClick={() => {
+              setRoleTab('staff');
+              setErr('');
+            }}
+          >
+            <UserCog size={15} />
+            <span>Employee Login</span>
           </button>
         </div>
 
+        <div style={{ textAlign: 'left', marginBottom: 12 }}>
+          <label className="ldr-label" htmlFor="admin-login-id">
+            {roleTab === 'main_admin' ? 'Main Admin ID' : 'Employee ID'}
+          </label>
+          <input
+            id="admin-login-id"
+            type="text"
+            className="ldr-input"
+            placeholder={
+              roleTab === 'main_admin'
+                ? 'Enter Main Admin ID (e.g., admin)'
+                : 'Enter Employee ID (e.g., priya.hr)'
+            }
+            value={loginId}
+            onChange={(e) => {
+              setLoginId(e.target.value);
+              setErr('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void handleLogin();
+            }}
+            autoFocus
+            autoComplete="username"
+          />
+        </div>
+
+        <div style={{ textAlign: 'left', marginBottom: 14 }}>
+          <label className="ldr-label" htmlFor="admin-login-pw">
+            {roleTab === 'main_admin' ? 'Main Admin Password' : 'Employee Password'}
+          </label>
+          <div style={{ position: 'relative' }}>
+            <input
+              id="admin-login-pw"
+              type={showPw ? 'text' : 'password'}
+              className="ldr-input"
+              placeholder={
+                roleTab === 'main_admin' ? 'Enter Main Admin Password' : 'Enter Employee Password'
+              }
+              value={pw}
+              onChange={(e) => {
+                setPw(e.target.value);
+                setErr('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void handleLogin();
+              }}
+              style={{ paddingRight: 44 }}
+              autoComplete="current-password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPw((v) => !v)}
+              aria-label={showPw ? 'Hide password' : 'Show password'}
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                padding: 4,
+                display: 'inline-flex',
+              }}
+            >
+              {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </div>
+
         {err && (
-          <div style={{ color: '#f87171', fontSize: 13, marginBottom: 12, textAlign: 'left' }}>
+          <div
+            role="alert"
+            style={{
+              background: 'rgba(239, 68, 68, 0.14)',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              borderRadius: 10,
+              padding: '9px 12px',
+              color: '#fecaca',
+              fontSize: 13,
+              marginBottom: 14,
+              textAlign: 'left',
+            }}
+          >
             {err}
           </div>
         )}
@@ -249,11 +310,44 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
         <button
           type="button"
           className="ldr-pill-btn variant-gold"
-          onClick={handleLogin}
-          style={{ width: '100%', justifyContent: 'center', marginBottom: 16 }}
+          onClick={() => void handleLogin()}
+          disabled={submitting}
+          style={{ width: '100%', justifyContent: 'center', marginBottom: 14 }}
         >
-          <span>Unlock Admin Panel</span>
+          <span>
+            {submitting
+              ? 'Verifying Credentials...'
+              : roleTab === 'main_admin'
+                ? 'Unlock Main Admin Panel'
+                : 'Sign In as Employee'}
+          </span>
         </button>
+
+        <div
+          style={{
+            fontSize: 12,
+            color: 'var(--text-muted)',
+            lineHeight: 1.5,
+            marginBottom: 14,
+            padding: '10px 12px',
+            borderRadius: 10,
+            background: 'rgba(11, 20, 36, 0.6)',
+            border: '1px solid var(--border-navy)',
+            textAlign: 'left',
+          }}
+        >
+          {roleTab === 'main_admin' ? (
+            <span>
+              <strong>Main Admin:</strong> Full authority over all sections, staff ID creation,
+              permission controls, and detailed employee login/logout &amp; edit history.
+            </span>
+          ) : (
+            <span>
+              <strong>Staff Employee:</strong> Access is strictly limited to modules authorized by
+              the Main Admin. Every login, logout, and change is audited.
+            </span>
+          )}
+        </div>
 
         <Link
           to="/"
@@ -274,27 +368,240 @@ function AdminLogin({ onAuth }: { onAuth: () => void }) {
 
 /* ─── Main Admin Panel ─── */
 
+interface NavItem {
+  key: AdminTab;
+  label: string;
+  icon: React.ReactNode;
+  group: 'core' | 'site' | 'owner';
+}
+
 export function AdminPage() {
-  const [authed, setAuthed] = useState(() => sessionStorage.getItem(SESSION_KEY) === '1');
+  const [session, setSession] = useState<AdminSession | null>(() => loadAdminSessionLocally());
+  const [authNotice, setAuthNotice] = useState('');
   const [tab, setTab] = useState<AdminTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  if (!authed) {
-    return <AdminLogin onAuth={() => setAuthed(true)} />;
+  const handleAuthenticated = useCallback((nextSession: AdminSession) => {
+    setAuthNotice('');
+    setSession(nextSession);
+    setTab('dashboard');
+  }, []);
+
+  const handleSessionUpdated = useCallback((nextSession: AdminSession) => {
+    saveAdminSessionLocally(nextSession);
+    setSession(nextSession);
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    if (!session) return;
+    const current = session;
+    setSession(null);
+    setTab('dashboard');
+    await recordAdminLogout(current);
+  }, [session]);
+
+  // Keep session verified against Firestore & sync updated permissions / revocation live
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+
+    const verifyNow = async () => {
+      const res = await heartbeatAndVerifySession(session);
+      if (!active) return;
+      if (!res.valid) {
+        clearAdminSessionLocally();
+        setSession(null);
+        setTab('dashboard');
+        setAuthNotice(res.reason || 'Your admin session was closed.');
+        return;
+      }
+      if (res.updatedSession) {
+        const next = res.updatedSession;
+        const permsChanged =
+          JSON.stringify(next.permissions) !== JSON.stringify(session.permissions) ||
+          next.displayName !== session.displayName ||
+          next.designation !== session.designation;
+        if (permsChanged) {
+          setSession(next);
+        }
+      }
+    };
+
+    void verifyNow();
+    const unsubscribeStaff = subscribeToStaffAccountStatus(session, (res) => {
+      if (!active) return;
+      if (!res.valid) {
+        clearAdminSessionLocally();
+        setSession(null);
+        setTab('dashboard');
+        setAuthNotice(res.reason || 'Your admin session was closed.');
+        return;
+      }
+      if (res.updatedSession) {
+        const next = res.updatedSession;
+        const permsChanged =
+          JSON.stringify(next.permissions) !== JSON.stringify(session.permissions) ||
+          next.displayName !== session.displayName ||
+          next.designation !== session.designation;
+        if (permsChanged) {
+          saveAdminSessionLocally(next);
+          setSession(next);
+        }
+      }
+    });
+    const interval = window.setInterval(() => void verifyNow(), 30_000);
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void verifyNow();
+      }
+    };
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    return () => {
+      active = false;
+      unsubscribeStaff();
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    };
+  }, [session]);
+
+  // Best-effort unload beacon so closed browser tabs mark logout timestamp & offline status
+  useEffect(() => {
+    if (!session) return;
+    const onPageHide = () => {
+      sendUnloadLogoutBeacon(session);
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [session]);
+
+  // If employee permissions change live and current tab is no longer permitted, return to Overview
+  useEffect(() => {
+    if (session && !canAccessAdminTab(session, tab)) {
+      setTab('dashboard');
+    }
+  }, [session, tab]);
+
+  const ALL_NAV: NavItem[] = useMemo(
+    () => [
+      {
+        key: 'dashboard',
+        label: 'Overview',
+        icon: <LayoutDashboard size={17} />,
+        group: 'core',
+      },
+      {
+        key: 'jobs',
+        label: 'Job Postings',
+        icon: <Briefcase size={17} />,
+        group: 'core',
+      },
+      {
+        key: 'notices',
+        label: 'Notice Board',
+        icon: <Megaphone size={17} />,
+        group: 'core',
+      },
+      {
+        key: 'hero',
+        label: 'Hero & Site Photos',
+        icon: <ImageIcon size={17} />,
+        group: 'core',
+      },
+      {
+        key: 'contact',
+        label: 'Contact & Settings',
+        icon: <Phone size={17} />,
+        group: 'site',
+      },
+      {
+        key: 'branches',
+        label: 'Branches & Google Maps',
+        icon: <MapPin size={17} />,
+        group: 'site',
+      },
+      {
+        key: 'policies',
+        label: 'Policy Rules & Regs',
+        icon: <ShieldCheck size={17} />,
+        group: 'site',
+      },
+      {
+        key: 'legalDocs',
+        label: 'Legal Documents',
+        icon: <FileBadge2 size={17} />,
+        group: 'site',
+      },
+      {
+        key: 'sectors',
+        label: 'Job Sectors',
+        icon: <Layers size={17} />,
+        group: 'site',
+      },
+      {
+        key: 'dashboardControl',
+        label: 'Remove / Hide Info',
+        icon: <SlidersHorizontal size={17} />,
+        group: 'site',
+      },
+      {
+        key: 'portalLogs',
+        label: 'Employee & Employer Logins',
+        icon: <Users size={17} />,
+        group: 'owner',
+      },
+      {
+        key: 'staff',
+        label: 'Staff IDs & Access',
+        icon: <UserCog size={17} />,
+        group: 'owner',
+      },
+      {
+        key: 'audit',
+        label: 'Staff Login & Change Logs',
+        icon: <Activity size={17} />,
+        group: 'owner',
+      },
+    ],
+    [],
+  );
+
+  if (!session) {
+    return <AdminLogin initialNotice={authNotice} onAuth={handleAuthenticated} />;
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem(SESSION_KEY);
-    setAuthed(false);
-  }
+  const visibleNav = ALL_NAV.filter((item) => canAccessAdminTab(session, item.key));
+  const coreNav = visibleNav.filter((i) => i.group === 'core');
+  const siteNav = visibleNav.filter((i) => i.group === 'site');
+  const ownerNav = visibleNav.filter((i) => i.group === 'owner');
+  const mainAdminActive = isMainAdmin(session);
 
-  const NAV: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
-    { key: 'dashboard', label: 'Overview', icon: <LayoutDashboard size={18} /> },
-    { key: 'jobs', label: 'Job Postings', icon: <Briefcase size={18} /> },
-    { key: 'notices', label: 'Notice Board', icon: <Megaphone size={18} /> },
-    { key: 'hero', label: 'Hero & Site Photos', icon: <ImageIcon size={18} /> },
-    { key: 'contact', label: 'Contact & Settings', icon: <Phone size={18} /> },
-  ];
+  function renderNavGroup(title: string, items: NavItem[]) {
+    if (items.length === 0) return null;
+    return (
+      <div className="admin-sidebar-section">
+        <div className="admin-sidebar-section-label">{title}</div>
+        {items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={`admin-sidebar-btn ${tab === item.key ? 'is-active' : ''}`}
+            onClick={() => {
+              setTab(item.key);
+              setSidebarOpen(false);
+            }}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="admin-layout">
@@ -307,9 +614,14 @@ export function AdminPage() {
         >
           {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
-        <span style={{ fontWeight: 800, color: 'var(--gold)', fontSize: 16 }}>
-          LDR Fleet Admin
-        </span>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontWeight: 800, color: 'var(--gold)', fontSize: 15 }}>
+            {mainAdminActive ? 'LDR Main Admin' : 'LDR Staff Panel'}
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            {session.displayName} ({session.loginId})
+          </div>
+        </div>
         <Link to="/" className="admin-action-btn" style={{ marginLeft: 'auto' }}>
           <ExternalLink size={13} />
           <span>Site</span>
@@ -318,32 +630,52 @@ export function AdminPage() {
 
       <aside className={`admin-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
         <div className="admin-sidebar-brand">
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--gold)' }}>
-            LDR Fleet Admin
+          <div style={{ fontSize: 17.5, fontWeight: 800, color: 'var(--gold)' }}>
+            LDR Fleet Control
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-            Firestore Live Control Center
+          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+            {mainAdminActive ? 'Main Admin Full Authority' : 'Scoped Employee Workspace'}
+          </div>
+
+          <div className="admin-user-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 4 }}>
+              <span
+                className={`admin-role-badge ${mainAdminActive ? 'is-main' : 'is-staff'}`}
+              >
+                {mainAdminActive ? 'MAIN ADMIN' : 'EMPLOYEE'}
+              </span>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                ID: {session.loginId}
+              </span>
+            </div>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#fff' }}>
+              {session.displayName}
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+              {session.designation}
+            </div>
           </div>
         </div>
 
         <nav className="admin-sidebar-nav">
-          {NAV.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className={`admin-sidebar-btn ${tab === item.key ? 'is-active' : ''}`}
-              onClick={() => {
-                setTab(item.key);
-                setSidebarOpen(false);
-              }}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
+          {renderNavGroup('Operations', coreNav)}
+          {renderNavGroup('Website & Compliance', siteNav)}
+          {renderNavGroup(
+            mainAdminActive ? 'Analytics, Staff & Audit' : 'Analytics',
+            ownerNav,
+          )}
         </nav>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--border-navy)' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+            marginTop: 'auto',
+            paddingTop: 12,
+            borderTop: '1px solid var(--border-navy)',
+          }}
+        >
           <Link to="/" className="admin-sidebar-btn">
             <ExternalLink size={17} />
             <span>View Live Website</span>
@@ -351,27 +683,61 @@ export function AdminPage() {
           <button
             type="button"
             className="admin-sidebar-btn admin-logout-btn"
-            onClick={handleLogout}
+            onClick={() => void handleLogout()}
           >
             <LogOut size={17} />
-            <span>Logout</span>
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
       {sidebarOpen && (
-        <div
-          className="admin-sidebar-overlay"
-          onClick={() => setSidebarOpen(false)}
-        />
+        <div className="admin-sidebar-overlay" onClick={() => setSidebarOpen(false)} />
       )}
 
       <main className="admin-content">
-        {tab === 'dashboard' && <DashboardPanel onNavigate={setTab} />}
-        {tab === 'jobs' && <JobPostingsPanel />}
-        {tab === 'notices' && <NoticesPanel />}
-        {tab === 'hero' && <HeroSlidesPanel />}
-        {tab === 'contact' && <ContactInfoPanel />}
+        {tab === 'dashboard' && (
+          <DashboardPanel session={session} onNavigate={setTab} />
+        )}
+        {tab === 'jobs' && canAccessAdminTab(session, 'jobs') && (
+          <JobPostingsPanel session={session} />
+        )}
+        {tab === 'notices' && canAccessAdminTab(session, 'notices') && (
+          <NoticesPanel session={session} />
+        )}
+        {tab === 'hero' && canAccessAdminTab(session, 'hero') && (
+          <HeroSlidesPanel session={session} />
+        )}
+        {tab === 'contact' && canAccessAdminTab(session, 'contact') && (
+          <ContactInfoPanel session={session} onNavigate={setTab} />
+        )}
+        {tab === 'branches' && canAccessAdminTab(session, 'branches') && (
+          <AdminBranchesPanel session={session} />
+        )}
+        {tab === 'policies' && canAccessAdminTab(session, 'policies') && (
+          <AdminPoliciesPanel session={session} />
+        )}
+        {tab === 'legalDocs' && canAccessAdminTab(session, 'legalDocs') && (
+          <AdminLegalDocsPanel session={session} />
+        )}
+        {tab === 'sectors' && canAccessAdminTab(session, 'sectors') && (
+          <AdminJobSectorsPanel session={session} />
+        )}
+        {tab === 'dashboardControl' && canAccessAdminTab(session, 'dashboardControl') && (
+          <AdminDashboardControlPanel session={session} />
+        )}
+        {tab === 'portalLogs' && canAccessAdminTab(session, 'portalLogs') && (
+          <AdminPortalLogsPanel session={session} />
+        )}
+        {tab === 'staff' && canAccessAdminTab(session, 'staff') && (
+          <AdminStaffManagementPanel
+            session={session}
+            onMainAdminUpdated={handleSessionUpdated}
+          />
+        )}
+        {tab === 'audit' && canAccessAdminTab(session, 'audit') && (
+          <AdminAuditLogsPanel />
+        )}
       </main>
     </div>
   );
@@ -379,18 +745,48 @@ export function AdminPage() {
 
 /* ─── Dashboard Overview ─── */
 
-function DashboardPanel({ onNavigate }: { onNavigate: (t: AdminTab) => void }) {
-  const { settings } = useSiteSettings();
+function DashboardPanel({
+  session,
+  onNavigate,
+}: {
+  session: AdminSession;
+  onNavigate: (t: AdminTab) => void;
+}) {
+  const { settings, refreshSiteSettings } = useSiteSettings();
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [slidesCount, setSlidesCount] = useState(DEFAULT_HERO_SLIDES.length);
-  const [noticesCount, setNoticesCount] = useState(0);
   const [usingCustomSlides, setUsingCustomSlides] = useState(false);
+  const [noticesCount, setNoticesCount] = useState(2);
+  const [branchesCount, setBranchesCount] = useState(DEFAULT_BRANCHES.length);
+  const [sectorsCount, setSectorsCount] = useState(DEFAULT_JOB_SECTORS.length);
+  const [legalDocsCount, setLegalDocsCount] = useState(DEFAULT_LEGAL_DOCUMENTS.length);
+  const [policiesCount, setPoliciesCount] = useState(DEFAULT_MANAGED_POLICIES.length);
+  const [portalCounters, setPortalCounters] = useState<PortalLoginCounters>(EMPTY_PORTAL_COUNTERS);
+  const [portalEventFallback, setPortalEventFallback] = useState({
+    employeeLogins: 0,
+    employerLogins: 0,
+    employeeLogouts: 0,
+    employerLogouts: 0,
+  });
+  const [staffSummary, setStaffSummary] = useState({ total: 0, online: 0, auditLogs: 0 });
+  const [cardError, setCardError] = useState('');
+  const [cardSuccess, setCardSuccess] = useState('');
+
+  const mainAdminActive = isMainAdmin(session);
+  const canViewPortalStats = canAccessAdminTab(session, 'portalLogs');
+  const canCustomizeDashboard = canAccessAdminTab(session, 'dashboardControl');
 
   useEffect(() => {
+    void checkAdminFirestorePermissionError().then((permErr) => {
+      if (permErr) setCardError(permErr);
+    });
     void fetchJobPostings().then(setJobs);
-    void fetchHeroSlides().then((s) => {
-      if (s.length > 0) {
-        setSlidesCount(s.filter((item) => item.isActive).length);
+    void fetchHeroSlidesState().then(({ slides, initialized }) => {
+      if (!initialized && slides.length === 0) {
+        setSlidesCount(DEFAULT_HERO_SLIDES.length);
+        setUsingCustomSlides(false);
+      } else {
+        setSlidesCount(slides.filter((item) => item.isActive).length);
         setUsingCustomSlides(true);
       }
     });
@@ -401,127 +797,456 @@ function DashboardPanel({ onNavigate }: { onNavigate: (t: AdminTab) => void }) {
         setNoticesCount(notices.filter((n) => n.isActive).length);
       }
     });
-  }, []);
+    void fetchBranchesState().then(({ branches, initialized }) => {
+      if (!initialized && branches.length === 0) {
+        setBranchesCount(DEFAULT_BRANCHES.length);
+      } else {
+        setBranchesCount(branches.filter((b) => b.isActive).length);
+      }
+    });
+    void fetchJobSectorsState().then(({ sectors, initialized }) => {
+      if (!initialized && sectors.length === 0) {
+        setSectorsCount(DEFAULT_JOB_SECTORS.length);
+      } else {
+        setSectorsCount(sectors.filter((s) => s.isActive).length);
+      }
+    });
+    void fetchLegalDocsState().then(({ legalDocs, initialized }) => {
+      if (!initialized && legalDocs.length === 0) {
+        setLegalDocsCount(DEFAULT_LEGAL_DOCUMENTS.length);
+      } else {
+        setLegalDocsCount(legalDocs.filter((d) => d.isActive).length);
+      }
+    });
+    void fetchPoliciesState().then(({ policies, initialized }) => {
+      if (!initialized && policies.length === 0) {
+        setPoliciesCount(DEFAULT_MANAGED_POLICIES.length);
+      } else {
+        setPoliciesCount(policies.filter((p) => p.isActive).length);
+      }
+    });
 
+    if (canViewPortalStats) {
+      void fetchPortalLoginAnalytics().then(({ counters, events }) => {
+        setPortalCounters(counters);
+        const cutoff = counters.resetAtMs || 0;
+        const recent = cutoff > 0 ? events.filter((e) => e.timestampMs > cutoff) : events;
+        setPortalEventFallback({
+          employeeLogins: recent.filter((e) => e.role === 'employee' && e.action !== 'logout').length,
+          employerLogins: recent.filter((e) => e.role === 'employer' && e.action !== 'logout').length,
+          employeeLogouts: recent.filter((e) => e.role === 'employee' && e.action === 'logout').length,
+          employerLogouts: recent.filter((e) => e.role === 'employer' && e.action === 'logout').length,
+        });
+      });
+    }
+
+    if (mainAdminActive) {
+      void Promise.all([fetchStaffAccounts(), fetchAdminAuditLogs()]).then(([staff, logs]) => {
+        setStaffSummary({
+          total: staff.length,
+          online: staff.filter((s) => s.isOnline).length,
+          auditLogs: logs.length,
+        });
+      });
+    }
+  }, [canViewPortalStats, mainAdminActive]);
+
+  async function handleHideCard(cardKey: string, label: string) {
+    if (!canCustomizeDashboard) return;
+    setCardError('');
+    setCardSuccess('');
+    try {
+      const nextHidden = Array.from(new Set([...settings.dashboardHiddenCards, cardKey]));
+      await saveSiteSettingsPatch({ dashboardHiddenCards: nextHidden });
+      await logAdminAuditAction(session, {
+        action: 'SETTINGS',
+        section: 'Dashboard & Section Visibility',
+        targetTitle: label,
+        details: `Removed "${label}" from Admin Overview dashboard.`,
+      });
+      await refreshSiteSettings();
+      setCardSuccess(`Removed "${label}" from Overview. Restore anytime via "Remove / Hide Info".`);
+    } catch (err) {
+      setCardError(formatAdminError(err));
+    }
+  }
+
+  const hidden = settings.dashboardHiddenCards;
   const activeJobs = jobs.filter((j) => j.isActive).length;
+  const employeeLogins = Math.max(portalCounters.employeeLogins, portalEventFallback.employeeLogins);
+  const employerLogins = Math.max(portalCounters.employerLogins, portalEventFallback.employerLogins);
+  const employeeLogouts = Math.max(portalCounters.employeeLogouts, portalEventFallback.employeeLogouts);
+  const employerLogouts = Math.max(portalCounters.employerLogouts, portalEventFallback.employerLogouts);
+  const grantedLabels = listGrantedPermissionLabels(session.permissions);
+
+  const cards: {
+    key: string;
+    tab: AdminTab;
+    icon: React.ReactNode;
+    value: string;
+    label: string;
+    valueFontSize?: number;
+  }[] = [
+    {
+      key: 'jobs',
+      tab: 'jobs',
+      icon: <Briefcase size={26} color="#D4AF4A" />,
+      value: `${activeJobs} / ${jobs.length}`,
+      label: 'Active Job Postings',
+    },
+    {
+      key: 'notices',
+      tab: 'notices',
+      icon: <Megaphone size={26} color="#D4AF4A" />,
+      value: String(noticesCount),
+      label: 'Active Homepage Notices',
+    },
+    {
+      key: 'hero',
+      tab: 'hero',
+      icon: <ImageIcon size={26} color="#D4AF4A" />,
+      value: String(slidesCount),
+      label: `Hero Slides (${usingCustomSlides ? 'Custom' : 'Default'})`,
+    },
+    {
+      key: 'branches',
+      tab: 'branches',
+      icon: <MapPin size={26} color="#D4AF4A" />,
+      value: String(branchesCount),
+      label: 'Active Office Branches & Maps',
+    },
+    {
+      key: 'sectors',
+      tab: 'sectors',
+      icon: <Layers size={26} color="#D4AF4A" />,
+      value: String(sectorsCount),
+      label: 'Active Job Sectors',
+    },
+    {
+      key: 'legalDocs',
+      tab: 'legalDocs',
+      icon: <FileBadge2 size={26} color="#D4AF4A" />,
+      value: String(legalDocsCount),
+      label: 'Statutory Legal Documents',
+    },
+    {
+      key: 'policies',
+      tab: 'policies',
+      icon: <ShieldCheck size={26} color="#D4AF4A" />,
+      value: String(policiesCount),
+      label: 'Published Rules & Policies',
+    },
+    {
+      key: 'employeeLogins',
+      tab: 'portalLogs',
+      icon: <UserCheck size={26} color="#25D366" />,
+      value: String(employeeLogins),
+      label: `Employee Portal Logins (${employeeLogouts} logouts)`,
+    },
+    {
+      key: 'employerLogins',
+      tab: 'portalLogs',
+      icon: <Building2 size={26} color="#60A5FA" />,
+      value: String(employerLogins),
+      label: `Employer Portal Logins (${employerLogouts} logouts)`,
+    },
+    {
+      key: 'contact',
+      tab: 'contact',
+      icon: <Phone size={26} color="#D4AF4A" />,
+      value: settings.primaryPhone,
+      label: settings.alternativePhone
+        ? `Alt: ${settings.alternativePhone} • ${settings.email}`
+        : settings.email,
+      valueFontSize: 17,
+    },
+  ];
+
+  const visibleCards = cards.filter(
+    (c) => !hidden.includes(c.key) && canAccessAdminTab(session, c.tab),
+  );
 
   return (
     <>
       <div className="admin-page-header">
         <div>
-          <h2 className="admin-page-title">Admin Control Center</h2>
+          <h2 className="admin-page-title">
+            {mainAdminActive ? 'Main Admin Control Center' : `Employee Workspace — ${session.displayName}`}
+          </h2>
           <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: '4px 0 0' }}>
-            All changes save to Firebase Firestore and update live on your website.
+            {mainAdminActive
+              ? 'Full authority over website sections, contacts, branches, staff IDs & detailed audit logs.'
+              : 'Your edits save directly to Firestore and are logged under your Employee ID.'}
           </p>
         </div>
-        <Link to="/" className="ldr-pill-btn variant-gold is-compact">
-          <span>View Live Website</span>
-          <ExternalLink size={14} />
-        </Link>
-      </div>
-
-      <div className="admin-stats-grid" style={{ marginBottom: 26 }}>
-        <button
-          type="button"
-          className="admin-stat-card"
-          onClick={() => onNavigate('jobs')}
-          style={{ textAlign: 'left', cursor: 'pointer' }}
-        >
-          <Briefcase size={28} color="#D4AF4A" />
-          <div>
-            <span className="admin-stat-num">{activeJobs} / {jobs.length}</span>
-            <span className="admin-stat-label">Active Job Postings</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="admin-stat-card"
-          onClick={() => onNavigate('notices')}
-          style={{ textAlign: 'left', cursor: 'pointer' }}
-        >
-          <Megaphone size={28} color="#D4AF4A" />
-          <div>
-            <span className="admin-stat-num">{noticesCount}</span>
-            <span className="admin-stat-label">Active Homepage Notices</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="admin-stat-card"
-          onClick={() => onNavigate('hero')}
-          style={{ textAlign: 'left', cursor: 'pointer' }}
-        >
-          <ImageIcon size={28} color="#D4AF4A" />
-          <div>
-            <span className="admin-stat-num">{slidesCount}</span>
-            <span className="admin-stat-label">
-              Hero Slides ({usingCustomSlides ? 'Custom' : 'Default'})
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="admin-stat-card"
-          onClick={() => onNavigate('contact')}
-          style={{ textAlign: 'left', cursor: 'pointer' }}
-        >
-          <Phone size={28} color="#D4AF4A" />
-          <div>
-            <span className="admin-stat-num" style={{ fontSize: 18 }}>
-              {settings.primaryPhone}
-            </span>
-            <span className="admin-stat-label">{settings.email}</span>
-          </div>
-        </button>
-      </div>
-
-      <div className="admin-form-card">
-        <h3 style={{ color: 'var(--gold)', marginBottom: 14, fontSize: 18 }}>
-          Quick Actions
-        </h3>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          <button
-            type="button"
-            className="ldr-pill-btn variant-gold is-compact"
-            onClick={() => onNavigate('jobs')}
-          >
-            <Plus size={14} />
-            <span>Manage Job Postings</span>
-          </button>
-          <button
-            type="button"
-            className="ldr-pill-btn variant-whatsapp is-compact"
-            onClick={() => onNavigate('notices')}
-          >
-            <Megaphone size={14} />
-            <span>Post Homepage Notice</span>
-          </button>
-          <button
-            type="button"
-            className="ldr-pill-btn variant-email is-compact"
-            onClick={() => onNavigate('hero')}
-          >
-            <Upload size={14} />
-            <span>Change Hero Photos</span>
-          </button>
-          <button
-            type="button"
-            className="ldr-pill-btn variant-call is-compact"
-            onClick={() => onNavigate('contact')}
-          >
-            <Phone size={14} />
-            <span>Update Contact &amp; Text</span>
-          </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {canCustomizeDashboard && (
+            <button
+              type="button"
+              className="ldr-pill-btn variant-call is-compact"
+              onClick={() => onNavigate('dashboardControl')}
+            >
+              <SlidersHorizontal size={14} />
+              <span>Customize / Remove Info</span>
+            </button>
+          )}
+          <Link to="/" className="ldr-pill-btn variant-gold is-compact">
+            <span>View Live Website</span>
+            <ExternalLink size={14} />
+          </Link>
         </div>
       </div>
+
+      <AdminAlert
+        error={cardError}
+        success={cardSuccess}
+        onClear={() => {
+          setCardError('');
+          setCardSuccess('');
+        }}
+      />
+
+      {/* Role Authority & Quick Oversight Banner */}
+      {mainAdminActive ? (
+        <div
+          className="admin-form-card"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 14,
+            marginBottom: 20,
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <Shield size={17} color="#D4AF4A" />
+              <strong style={{ color: '#fff', fontSize: 15 }}>
+                Main Admin Authority &amp; Team Oversight
+              </strong>
+              <span className="admin-badge is-active">FULL ACCESS</span>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              Staff Accounts: <strong>{staffSummary.total}</strong> ({staffSummary.online} online) •
+              Audit Trail Events: <strong>{staffSummary.auditLogs}</strong> • Portal Logins:{' '}
+              <strong>{employeeLogins + employerLogins}</strong>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="admin-action-btn is-selected"
+              onClick={() => onNavigate('staff')}
+            >
+              <UserCog size={14} />
+              <span>Manage Staff IDs &amp; Access</span>
+            </button>
+            <button
+              type="button"
+              className="admin-action-btn"
+              onClick={() => onNavigate('audit')}
+            >
+              <Activity size={14} />
+              <span>Staff Login &amp; Change Logs</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="admin-form-card" style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <ShieldCheck size={17} color="#D4AF4A" />
+            <strong style={{ color: '#fff', fontSize: 15 }}>
+              Authorized Modules Granted by Main Admin
+            </strong>
+          </div>
+          {grantedLabels.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13.5, color: '#fca5a5' }}>
+              No editing permissions have been assigned to your Employee ID yet. Please contact the Main Admin.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {grantedLabels.map((lbl) => (
+                <span key={lbl} className="admin-badge is-info">
+                  {lbl}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {hidden.length > 0 && canCustomizeDashboard && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            padding: '10px 14px',
+            borderRadius: 10,
+            background: 'rgba(212, 175, 74, 0.08)',
+            border: '1px solid var(--gold-border)',
+            marginBottom: 18,
+            fontSize: 13,
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <span>
+            {hidden.length} dashboard card{hidden.length === 1 ? '' : 's'} currently removed from Overview.
+          </span>
+          <button
+            type="button"
+            className="admin-action-btn is-selected"
+            onClick={() => onNavigate('dashboardControl')}
+          >
+            Restore / Manage Visibility
+          </button>
+        </div>
+      )}
+
+      {visibleCards.length > 0 && (
+        <div className="admin-stats-grid" style={{ marginBottom: 24 }}>
+          {visibleCards.map((card) => (
+            <div key={card.key} className="admin-stat-card-wrap">
+              <button
+                type="button"
+                className="admin-stat-card"
+                onClick={() => onNavigate(card.tab)}
+                style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+              >
+                {card.icon}
+                <div style={{ minWidth: 0 }}>
+                  <span
+                    className="admin-stat-num"
+                    style={card.valueFontSize ? { fontSize: card.valueFontSize } : undefined}
+                  >
+                    {card.value}
+                  </span>
+                  <span className="admin-stat-label">{card.label}</span>
+                </div>
+              </button>
+              {canCustomizeDashboard && (
+                <button
+                  type="button"
+                  className="admin-stat-remove"
+                  title={`Remove "${card.label}" from dashboard`}
+                  aria-label={`Remove ${card.label} from dashboard`}
+                  onClick={() => void handleHideCard(card.key, card.label)}
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!hidden.includes('quickActions') && (
+        <div className="admin-form-card">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              marginBottom: 14,
+            }}
+          >
+            <h3 style={{ color: 'var(--gold)', margin: 0, fontSize: 18 }}>
+              Quick Actions
+            </h3>
+            {canCustomizeDashboard && (
+              <button
+                type="button"
+                className="admin-action-btn is-danger"
+                onClick={() => void handleHideCard('quickActions', 'Quick Actions Panel')}
+              >
+                <X size={13} />
+                <span>Remove Panel</span>
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {canAccessAdminTab(session, 'jobs') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-gold is-compact"
+                onClick={() => onNavigate('jobs')}
+              >
+                <Plus size={14} />
+                <span>Manage Job Postings</span>
+              </button>
+            )}
+            {canAccessAdminTab(session, 'notices') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-whatsapp is-compact"
+                onClick={() => onNavigate('notices')}
+              >
+                <Megaphone size={14} />
+                <span>Post Homepage Notice</span>
+              </button>
+            )}
+            {canAccessAdminTab(session, 'hero') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-email is-compact"
+                onClick={() => onNavigate('hero')}
+              >
+                <Upload size={14} />
+                <span>Change Hero Photos</span>
+              </button>
+            )}
+            {canAccessAdminTab(session, 'branches') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-call is-compact"
+                onClick={() => onNavigate('branches')}
+              >
+                <MapPin size={14} />
+                <span>Branches &amp; Maps</span>
+              </button>
+            )}
+            {canAccessAdminTab(session, 'policies') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-call is-compact"
+                onClick={() => onNavigate('policies')}
+              >
+                <ShieldCheck size={14} />
+                <span>Edit Policy Rules</span>
+              </button>
+            )}
+            {canAccessAdminTab(session, 'sectors') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-call is-compact"
+                onClick={() => onNavigate('sectors')}
+              >
+                <Layers size={14} />
+                <span>Add Job Sector</span>
+              </button>
+            )}
+            {canAccessAdminTab(session, 'portalLogs') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-call is-compact"
+                onClick={() => onNavigate('portalLogs')}
+              >
+                <Users size={14} />
+                <span>Employee &amp; Employer Logins</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
-/* ─── Job Postings Panel (Main Detailed Section) ─── */
+/* ─── Job Postings Panel ─── */
 
 interface JobFormState {
   title: string;
@@ -539,28 +1264,34 @@ interface JobFormState {
   isActive: boolean;
 }
 
-const EMPTY_JOB_FORM: JobFormState = {
-  title: '',
-  description: '',
-  location: '',
-  type: 'Full-time',
-  sectorCategory: 'Private Sector',
-  salaryRange: '',
-  experience: '',
-  qualification: '',
-  vacancies: '',
-  industry: INDUSTRIES_LIST[0]?.name ?? 'Transportation & Logistics',
-  contactPhone: '',
-  isUrgent: false,
-  isActive: true,
-};
+function JobPostingsPanel({ session }: { session: AdminSession }) {
+  const { sectors } = useSiteSettings();
+  const defaultIndustry = sectors[0]?.name ?? 'Transportation & Logistics';
 
-function JobPostingsPanel() {
+  const emptyJobForm: JobFormState = useMemo(
+    () => ({
+      title: '',
+      description: '',
+      location: '',
+      type: 'Full-time',
+      sectorCategory: 'Private Sector',
+      salaryRange: '',
+      experience: '',
+      qualification: '',
+      vacancies: '',
+      industry: defaultIndustry,
+      contactPhone: '',
+      isUrgent: false,
+      isActive: true,
+    }),
+    [defaultIndustry],
+  );
+
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<JobFormState>(EMPTY_JOB_FORM);
+  const [form, setForm] = useState<JobFormState>(emptyJobForm);
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'active' | 'inactive' | 'urgent'>('all');
   const [saving, setSaving] = useState(false);
@@ -579,7 +1310,7 @@ function JobPostingsPanel() {
   }, [load]);
 
   function resetForm() {
-    setForm(EMPTY_JOB_FORM);
+    setForm(emptyJobForm);
     setEditId(null);
     setShowForm(false);
   }
@@ -595,7 +1326,7 @@ function JobPostingsPanel() {
       experience: job.experience,
       qualification: job.qualification,
       vacancies: job.vacancies,
-      industry: job.industry || INDUSTRIES_LIST[0]?.name || '',
+      industry: job.industry || defaultIndustry,
       contactPhone: job.contactPhone,
       isUrgent: job.isUrgent,
       isActive: job.isActive,
@@ -617,7 +1348,7 @@ function JobPostingsPanel() {
       experience: job.experience,
       qualification: job.qualification,
       vacancies: job.vacancies,
-      industry: job.industry,
+      industry: job.industry || defaultIndustry,
       contactPhone: job.contactPhone,
       isUrgent: job.isUrgent,
       isActive: true,
@@ -637,6 +1368,12 @@ function JobPostingsPanel() {
       setError('Please enter the Job Location / City.');
       return;
     }
+    if (isOwnerPhoneNumber(form.contactPhone)) {
+      setError(
+        'Owner personal number (+91 98104 97750) cannot be used in job postings. Leave blank or use an official hiring line.',
+      );
+      return;
+    }
 
     setSaving(true);
     try {
@@ -644,7 +1381,7 @@ function JobPostingsPanel() {
         ...form,
         title: form.title.trim(),
         location: form.location.trim(),
-        description: form.description.trim(),
+        description: stripOwnerNumberFromText(form.description.trim()),
         salaryRange: form.salaryRange.trim(),
         experience: form.experience.trim(),
         qualification: form.qualification.trim(),
@@ -654,9 +1391,21 @@ function JobPostingsPanel() {
       };
       if (editId) {
         await updateJobPosting(editId, payload);
+        await logAdminAuditAction(session, {
+          action: 'UPDATE',
+          section: 'Job Postings',
+          targetTitle: payload.title,
+          details: `Updated job "${payload.title}" (${payload.location}).`,
+        });
         setSuccess('Job posting updated and published.');
       } else {
         await addJobPosting(payload);
+        await logAdminAuditAction(session, {
+          action: 'CREATE',
+          section: 'Job Postings',
+          targetTitle: payload.title,
+          details: `Created job "${payload.title}" in ${payload.location} (${payload.industry}).`,
+        });
         setSuccess('New job posting added and visible on homepage!');
       }
       resetForm();
@@ -668,11 +1417,17 @@ function JobPostingsPanel() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this job posting permanently?')) return;
+  async function handleDelete(job: JobPosting) {
+    if (!confirm(`Delete job posting "${job.title}" permanently?`)) return;
     setError('');
     try {
-      await deleteJobPosting(id);
+      await deleteJobPosting(job.id);
+      await logAdminAuditAction(session, {
+        action: 'DELETE',
+        section: 'Job Postings',
+        targetTitle: job.title,
+        details: `Deleted job posting "${job.title}".`,
+      });
       setSuccess('Job posting deleted.');
       await load();
     } catch (err) {
@@ -683,7 +1438,14 @@ function JobPostingsPanel() {
   async function handleToggle(job: JobPosting, field: 'isActive' | 'isUrgent') {
     setError('');
     try {
-      await updateJobPosting(job.id, { [field]: !job[field] });
+      const nextVal = !job[field];
+      await updateJobPosting(job.id, { [field]: nextVal });
+      await logAdminAuditAction(session, {
+        action: 'TOGGLE',
+        section: 'Job Postings',
+        targetTitle: job.title,
+        details: `${field === 'isActive' ? (nextVal ? 'Activated' : 'Paused') : nextVal ? 'Marked Urgent' : 'Unmarked Urgent'} job "${job.title}".`,
+      });
       await load();
     } catch (err) {
       setError(formatAdminError(err));
@@ -705,6 +1467,11 @@ function JobPostingsPanel() {
     });
   }, [jobs, search, filterMode]);
 
+  const hasCustomSelectedSector =
+    Boolean(form.industry) &&
+    form.industry !== 'General / Multi-Sector' &&
+    !sectors.some((s) => s.name === form.industry);
+
   return (
     <>
       <div className="admin-page-header">
@@ -724,10 +1491,8 @@ function JobPostingsPanel() {
             setSuccess('');
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Plus size={14} />
-            <span>Add Job Posting</span>
-          </span>
+          <Plus size={14} />
+          <span>Add Job Posting</span>
         </button>
       </div>
 
@@ -769,17 +1534,20 @@ function JobPostingsPanel() {
 
           <div className="ldr-form-row-2" style={{ marginBottom: 12 }}>
             <div>
-              <label className="ldr-label">Industry / Sector</label>
+              <label className="ldr-label">Industry / Job Sector</label>
               <select
                 className="ldr-select"
                 value={form.industry}
                 onChange={(e) => setForm({ ...form, industry: e.target.value })}
               >
-                {INDUSTRIES_LIST.map((ind) => (
+                {sectors.map((ind) => (
                   <option key={ind.id} value={ind.name}>
                     {ind.name}
                   </option>
                 ))}
+                {hasCustomSelectedSector && (
+                  <option value={form.industry}>{form.industry}</option>
+                )}
                 <option value="General / Multi-Sector">General / Multi-Sector</option>
               </select>
             </div>
@@ -853,10 +1621,10 @@ function JobPostingsPanel() {
           </div>
 
           <div style={{ marginBottom: 12 }}>
-            <label className="ldr-label">Direct Contact Phone Override (optional)</label>
+            <label className="ldr-label">Direct Contact Phone Override (Optional — Never Owner #)</label>
             <input
               className="ldr-input"
-              placeholder="Leave blank to use site primary number"
+              placeholder="Leave blank to use site primary recruitment number (+91 93198 73780)"
               value={form.contactPhone}
               onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
             />
@@ -920,10 +1688,8 @@ function JobPostingsPanel() {
               onClick={() => void handleSave()}
               disabled={saving}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Save size={14} />
-                <span>{saving ? 'Saving...' : editId ? 'Update Job' : 'Publish Job'}</span>
-              </span>
+              <Save size={14} />
+              <span>{saving ? 'Saving...' : editId ? 'Update Job' : 'Publish Job'}</span>
             </button>
             <button type="button" className="ldr-pill-btn variant-call is-compact" onClick={resetForm}>
               <span>Cancel</span>
@@ -932,7 +1698,6 @@ function JobPostingsPanel() {
         </div>
       )}
 
-      {/* Search & Filters */}
       <div className="admin-filter-bar">
         <div className="admin-search-wrap">
           <Search size={16} color="#8fa0bf" />
@@ -1022,7 +1787,7 @@ function JobPostingsPanel() {
                 <button
                   type="button"
                   className="admin-action-btn is-danger"
-                  onClick={() => void handleDelete(job.id)}
+                  onClick={() => void handleDelete(job)}
                   title="Delete Job"
                 >
                   <Trash2 size={14} />
@@ -1036,9 +1801,9 @@ function JobPostingsPanel() {
   );
 }
 
-/* ─── Hero Slides & Site Photos Panel (Firestore Free-Plan Compatible Upload) ─── */
+/* ─── Hero Slides & Site Photos Panel ─── */
 
-function HeroSlidesPanel() {
+function HeroSlidesPanel({ session }: { session: AdminSession }) {
   const { media, refreshSiteSettings } = useSiteSettings();
   const [slides, setSlides] = useState<HeroSlide[]>([]);
   const [usingDefaults, setUsingDefaults] = useState(false);
@@ -1062,12 +1827,12 @@ function HeroSlidesPanel() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const data = await fetchHeroSlides();
-    if (data.length === 0) {
+    const state = await fetchHeroSlidesState();
+    if (!state.initialized && state.slides.length === 0) {
       setSlides(DEFAULT_HERO_SLIDES);
       setUsingDefaults(true);
     } else {
-      setSlides(data);
+      setSlides(state.slides);
       setUsingDefaults(false);
     }
     setLoading(false);
@@ -1141,6 +1906,7 @@ function HeroSlidesPanel() {
     setSaving(true);
     try {
       const currentList = await ensureSeededIfNeeded();
+      const altText = form.alt.trim() || 'LDR Fleet Management Hero Photo';
       if (editId) {
         const target =
           currentList.find((s) => s.id === editId) ??
@@ -1148,19 +1914,31 @@ function HeroSlidesPanel() {
         if (target) {
           await updateHeroSlide(target.id, {
             image: form.image.trim(),
-            alt: form.alt.trim() || 'LDR Fleet Management Hero Photo',
+            alt: altText,
             objectPosition: form.objectPosition.trim() || 'center center',
             isActive: form.isActive,
+          });
+          await logAdminAuditAction(session, {
+            action: 'UPDATE',
+            section: 'Hero & Site Photos',
+            targetTitle: altText,
+            details: `Updated hero slide "${altText}".`,
           });
         }
         setSuccess('Hero photo updated in Firestore!');
       } else {
         await addHeroSlide({
           image: form.image.trim(),
-          alt: form.alt.trim() || 'LDR Fleet Management Hero Photo',
+          alt: altText,
           objectPosition: form.objectPosition.trim() || 'center center',
           isActive: form.isActive,
           order: currentList.length,
+        });
+        await logAdminAuditAction(session, {
+          action: 'CREATE',
+          section: 'Hero & Site Photos',
+          targetTitle: altText,
+          details: `Added new hero slideshow photo "${altText}".`,
         });
         setSuccess('New hero slide added to slideshow!');
       }
@@ -1183,6 +1961,12 @@ function HeroSlidesPanel() {
         currentList.find((s) => s.order === slide.order);
       if (target) {
         await deleteHeroSlide(target.id);
+        await logAdminAuditAction(session, {
+          action: 'DELETE',
+          section: 'Hero & Site Photos',
+          targetTitle: target.alt || 'Hero Slide',
+          details: `Deleted hero slide "${target.alt || target.id}".`,
+        });
       }
       setSuccess('Hero slide removed.');
       await load();
@@ -1200,6 +1984,12 @@ function HeroSlidesPanel() {
         currentList.find((s) => s.order === slide.order);
       if (target) {
         await updateHeroSlide(target.id, { isActive: !target.isActive });
+        await logAdminAuditAction(session, {
+          action: 'TOGGLE',
+          section: 'Hero & Site Photos',
+          targetTitle: target.alt || 'Hero Slide',
+          details: `${!target.isActive ? 'Shown' : 'Hidden'} hero slide "${target.alt || target.id}".`,
+        });
       }
       await load();
     } catch (err) {
@@ -1214,11 +2004,17 @@ function HeroSlidesPanel() {
     setError('');
     try {
       const currentList = await ensureSeededIfNeeded();
-      const curr = currentList[idx];
-      const other = currentList[swapIdx];
-      if (!curr || !other) return;
-      await updateHeroSlide(curr.id, { order: other.order });
-      await updateHeroSlide(other.id, { order: curr.order });
+      const reordered = [...currentList];
+      const [moved] = reordered.splice(idx, 1);
+      if (!moved) return;
+      reordered.splice(swapIdx, 0, moved);
+      await reorderHeroSlides(reordered.map((s) => s.id));
+      await logAdminAuditAction(session, {
+        action: 'UPDATE',
+        section: 'Hero & Site Photos',
+        targetTitle: slide.alt || 'Hero Slide',
+        details: `Reordered hero slide "${slide.alt || slide.id}" ${dir}.`,
+      });
       await load();
     } catch (err) {
       setError(formatAdminError(err));
@@ -1230,6 +2026,12 @@ function HeroSlidesPanel() {
     setError('');
     try {
       await resetHeroSlidesToDefault();
+      await logAdminAuditAction(session, {
+        action: 'RESET',
+        section: 'Hero & Site Photos',
+        targetTitle: 'Default Hero Slides',
+        details: 'Reset hero slideshow to default project asset photos.',
+      });
       setSuccess('Hero slideshow restored to default asset photos.');
       await load();
     } catch (err) {
@@ -1244,6 +2046,12 @@ function HeroSlidesPanel() {
     try {
       const res = await compressImageForFirestore(file, { maxWidth: 1200, maxHeight: 900 });
       await saveSiteMediaSlot(slot, res.dataUrl, media[slot].alt);
+      await logAdminAuditAction(session, {
+        action: 'UPDATE',
+        section: 'Hero & Site Photos',
+        targetTitle: media[slot].label,
+        details: `Uploaded custom photo for "${media[slot].label}" (${res.compressedKb} KB).`,
+      });
       await refreshSiteSettings();
       setSuccess(`Updated "${media[slot].label}" (${res.compressedKb} KB saved to Firestore).`);
     } catch (err) {
@@ -1257,6 +2065,12 @@ function HeroSlidesPanel() {
     setError('');
     try {
       await resetSiteMediaSlot(slot);
+      await logAdminAuditAction(session, {
+        action: 'RESET',
+        section: 'Hero & Site Photos',
+        targetTitle: media[slot].label,
+        details: `Restored default photo for "${media[slot].label}".`,
+      });
       await refreshSiteSettings();
       setSuccess(`Restored default photo for "${media[slot].label}".`);
     } catch (err) {
@@ -1292,10 +2106,8 @@ function HeroSlidesPanel() {
               setShowForm(true);
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Plus size={14} />
-              <span>Add Hero Slide</span>
-            </span>
+            <Plus size={14} />
+            <span>Add Hero Slide</span>
           </button>
         </div>
       </div>
@@ -1458,6 +2270,10 @@ function HeroSlidesPanel() {
 
       {loading ? (
         <p style={{ color: 'var(--text-muted)' }}>Loading slides...</p>
+      ) : slides.length === 0 ? (
+        <div className="admin-form-card" style={{ textAlign: 'center', color: 'var(--text-muted)', marginBottom: 34 }}>
+          All hero slides removed. Click &ldquo;Add Hero Slide&rdquo; or &ldquo;Reset Defaults&rdquo; above.
+        </div>
       ) : (
         <div className="admin-list" style={{ marginBottom: 34 }}>
           {slides.map((slide, idx) => (
@@ -1533,7 +2349,6 @@ function HeroSlidesPanel() {
         </div>
       )}
 
-      {/* Other Key Website Section Photos */}
       <div className="admin-page-header" style={{ marginTop: 12 }}>
         <div>
           <h3 style={{ color: 'var(--gold)', margin: 0, fontSize: 19 }}>
@@ -1607,7 +2422,7 @@ function HeroSlidesPanel() {
 
 /* ─── Notice Board Panel ─── */
 
-function NoticesPanel() {
+function NoticesPanel({ session }: { session: AdminSession }) {
   const { settings } = useSiteSettings();
   const [notices, setNotices] = useState<AdminNotice[]>([]);
   const [initialized, setInitialized] = useState(true);
@@ -1673,20 +2488,39 @@ function NoticesPanel() {
       setError('Please enter a Notice Title.');
       return;
     }
+    if (isOwnerPhoneNumber(form.contactPhone)) {
+      setError(
+        'Owner personal number (+91 98104 97750) cannot be placed on public hiring notices.',
+      );
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
         ...form,
         title: form.title.trim(),
-        body: form.body.trim(),
+        body: stripOwnerNumberFromText(form.body.trim()),
         contactPhone: form.contactPhone.trim(),
         ctaLabel: form.ctaLabel.trim(),
       };
       if (editId) {
         await updateNotice(editId, payload);
+        await logAdminAuditAction(session, {
+          action: 'UPDATE',
+          section: 'Notice Board',
+          targetTitle: payload.title,
+          details: `Updated notice "${payload.title}".`,
+        });
         setSuccess('Notice updated on homepage notice board.');
       } else {
         await addNotice(payload);
+        await logAdminAuditAction(session, {
+          action: 'CREATE',
+          section: 'Notice Board',
+          targetTitle: payload.title,
+          details: `Posted new ${payload.type} notice "${payload.title}".`,
+        });
         setSuccess('New notice posted to homepage notice board!');
       }
       resetForm();
@@ -1698,11 +2532,17 @@ function NoticesPanel() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this notice permanently?')) return;
+  async function handleDelete(notice: AdminNotice) {
+    if (!confirm(`Delete notice "${notice.title}" permanently?`)) return;
     setError('');
     try {
-      await deleteNotice(id);
+      await deleteNotice(notice.id);
+      await logAdminAuditAction(session, {
+        action: 'DELETE',
+        section: 'Notice Board',
+        targetTitle: notice.title,
+        details: `Deleted notice "${notice.title}".`,
+      });
       setSuccess('Notice deleted.');
       await load();
     } catch (err) {
@@ -1714,6 +2554,12 @@ function NoticesPanel() {
     setError('');
     try {
       await updateNotice(notice.id, { isActive: !notice.isActive });
+      await logAdminAuditAction(session, {
+        action: 'TOGGLE',
+        section: 'Notice Board',
+        targetTitle: notice.title,
+        details: `${!notice.isActive ? 'Shown' : 'Hidden'} notice "${notice.title}".`,
+      });
       await load();
     } catch (err) {
       setError(formatAdminError(err));
@@ -1724,6 +2570,12 @@ function NoticesPanel() {
     setError('');
     try {
       await seedDefaultNotices(settings);
+      await logAdminAuditAction(session, {
+        action: 'RESET',
+        section: 'Notice Board',
+        targetTitle: 'Default Notices',
+        details: 'Loaded default official notices into Firestore.',
+      });
       setSuccess('Default official notices loaded into Firestore for editing.');
       await load();
     } catch (err) {
@@ -1756,10 +2608,8 @@ function NoticesPanel() {
             setSuccess('');
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Plus size={14} />
-            <span>Add Notice</span>
-          </span>
+          <Plus size={14} />
+          <span>Add Notice</span>
         </button>
       </div>
 
@@ -1834,7 +2684,7 @@ function NoticesPanel() {
 
           <div className="ldr-form-row-2" style={{ marginBottom: 14 }}>
             <div>
-              <label className="ldr-label">Direct Contact Number (Clickable Call &amp; WhatsApp)</label>
+              <label className="ldr-label">Direct Contact Number (Never Owner #)</label>
               <input
                 className="ldr-input"
                 placeholder="+91 93198 73780"
@@ -1927,7 +2777,7 @@ function NoticesPanel() {
                 <button
                   type="button"
                   className="admin-action-btn is-danger"
-                  onClick={() => void handleDelete(notice.id)}
+                  onClick={() => void handleDelete(notice)}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -1940,9 +2790,15 @@ function NoticesPanel() {
   );
 }
 
-/* ─── Contact Details & Important Site Settings Panel ─── */
+/* ─── Contact Details, Alternative Phones & Isolated Owner Info Panel ─── */
 
-function ContactInfoPanel() {
+function ContactInfoPanel({
+  session,
+  onNavigate,
+}: {
+  session: AdminSession;
+  onNavigate: (t: AdminTab) => void;
+}) {
   const { settings, refreshSiteSettings } = useSiteSettings();
   const [form, setForm] = useState<SiteSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -1956,11 +2812,48 @@ function ContactInfoPanel() {
   async function handleSave() {
     setError('');
     setSuccess('');
+    if (
+      isOwnerPhoneNumber(form.primaryPhone) ||
+      isOwnerPhoneNumber(form.alternativePhone) ||
+      isOwnerPhoneNumber(form.whatsappNumber) ||
+      isOwnerPhoneNumber(form.alternativeWhatsapp)
+    ) {
+      setError(
+        'Owner personal number (+91 98104 97750) cannot be placed in Primary/Alternative Calling or WhatsApp lines. Keep it strictly inside the Owner Info card below.',
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      await saveSiteSettings(form);
+      const contactPatch: Partial<SiteSettings> = {
+        primaryPhone: form.primaryPhone.trim() || DEFAULT_SITE_SETTINGS.primaryPhone,
+        alternativePhone: form.alternativePhone.trim(),
+        whatsappNumber: form.whatsappNumber.trim() || DEFAULT_SITE_SETTINGS.whatsappNumber,
+        alternativeWhatsapp: form.alternativeWhatsapp.trim(),
+        email: form.email.trim() || DEFAULT_SITE_SETTINGS.email,
+        ownerName: form.ownerName.trim() || SITE_CONFIG.ownerInfo.name,
+        ownerRole: form.ownerRole.trim() || SITE_CONFIG.ownerInfo.role,
+        ownerPhone: form.ownerPhone.trim(),
+        showOwnerInfo: form.showOwnerInfo,
+        heroTitle: stripOwnerNumberFromText(form.heroTitle),
+        heroSubtitle: stripOwnerNumberFromText(form.heroSubtitle),
+        topStripText: stripOwnerNumberFromText(form.topStripText),
+        slideIntervalMs: form.slideIntervalMs,
+        govDisclaimer: stripOwnerNumberFromText(form.govDisclaimer),
+        antiFraudShortNotice: stripOwnerNumberFromText(form.antiFraudShortNotice),
+      };
+      await saveSiteSettingsPatch(contactPatch);
+      await logAdminAuditAction(session, {
+        action: 'SETTINGS',
+        section: 'Contact & Settings',
+        targetTitle: 'Site Contact & Text Settings',
+        details: `Updated contact lines (Primary: ${contactPatch.primaryPhone}${
+          contactPatch.alternativePhone ? `, Alt: ${contactPatch.alternativePhone}` : ''
+        }${contactPatch.alternativeWhatsapp ? `, Alt WA: ${contactPatch.alternativeWhatsapp}` : ''}).`,
+      });
       await refreshSiteSettings();
-      setSuccess('Contact details and website settings updated live across the entire site!');
+      setSuccess('Contact details, alternative numbers, and website settings updated live!');
     } catch (err) {
       setError(formatAdminError(err));
     } finally {
@@ -1974,8 +2867,31 @@ function ContactInfoPanel() {
     setSuccess('');
     setSaving(true);
     try {
-      await saveSiteSettings(DEFAULT_SITE_SETTINGS);
-      setForm(DEFAULT_SITE_SETTINGS);
+      const defaultContactPatch: Partial<SiteSettings> = {
+        primaryPhone: DEFAULT_SITE_SETTINGS.primaryPhone,
+        alternativePhone: DEFAULT_SITE_SETTINGS.alternativePhone,
+        whatsappNumber: DEFAULT_SITE_SETTINGS.whatsappNumber,
+        alternativeWhatsapp: DEFAULT_SITE_SETTINGS.alternativeWhatsapp,
+        email: DEFAULT_SITE_SETTINGS.email,
+        ownerName: DEFAULT_SITE_SETTINGS.ownerName,
+        ownerRole: DEFAULT_SITE_SETTINGS.ownerRole,
+        ownerPhone: DEFAULT_SITE_SETTINGS.ownerPhone,
+        showOwnerInfo: DEFAULT_SITE_SETTINGS.showOwnerInfo,
+        heroTitle: DEFAULT_SITE_SETTINGS.heroTitle,
+        heroSubtitle: DEFAULT_SITE_SETTINGS.heroSubtitle,
+        topStripText: DEFAULT_SITE_SETTINGS.topStripText,
+        slideIntervalMs: DEFAULT_SITE_SETTINGS.slideIntervalMs,
+        govDisclaimer: DEFAULT_SITE_SETTINGS.govDisclaimer,
+        antiFraudShortNotice: DEFAULT_SITE_SETTINGS.antiFraudShortNotice,
+      };
+      await saveSiteSettingsPatch(defaultContactPatch);
+      setForm((prev) => ({ ...prev, ...defaultContactPatch }));
+      await logAdminAuditAction(session, {
+        action: 'RESET',
+        section: 'Contact & Settings',
+        targetTitle: 'Default Contact Settings',
+        details: 'Restored default contact numbers and site copy.',
+      });
       await refreshSiteSettings();
       setSuccess('Restored default contact details and homepage text.');
     } catch (err) {
@@ -1989,9 +2905,9 @@ function ContactInfoPanel() {
     <>
       <div className="admin-page-header">
         <div>
-          <h2 className="admin-page-title">Contact Details &amp; Site Settings</h2>
+          <h2 className="admin-page-title">Contact Numbers, WhatsApp &amp; Site Settings</h2>
           <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: '4px 0 0' }}>
-            Changes saved here automatically update Header, Hero buttons, Footer, Floating Rail &amp; Contact Page.
+            Configure primary and alternative calling/WhatsApp numbers, official email, isolated Owner Info, and homepage text.
           </p>
         </div>
         <button
@@ -2014,13 +2930,18 @@ function ContactInfoPanel() {
         }}
       />
 
+      {/* Public Recruitment & Direct Contact Lines */}
       <div className="admin-form-card">
-        <h3 style={{ color: 'var(--gold)', marginBottom: 14, fontSize: 18 }}>
-          Phone Numbers, WhatsApp &amp; Email
+        <h3 style={{ color: 'var(--gold)', marginBottom: 6, fontSize: 18 }}>
+          Public Recruitment Phone Numbers, WhatsApp &amp; Email
         </h3>
+        <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>
+          These numbers appear on Call Now buttons, WhatsApp CV desks, Header, Footer, and Contact Us. The owner number (+91 98104 97750) is automatically blocked from public hiring fields.
+        </p>
+
         <div className="ldr-form-row-2" style={{ marginBottom: 12 }}>
           <div>
-            <label className="ldr-label">Primary Calling Number</label>
+            <label className="ldr-label">Primary Calling Number *</label>
             <input
               className="ldr-input"
               value={form.primaryPhone}
@@ -2029,7 +2950,19 @@ function ContactInfoPanel() {
             />
           </div>
           <div>
-            <label className="ldr-label">WhatsApp CV Number</label>
+            <label className="ldr-label">Alternative Phone Number (Optional)</label>
+            <input
+              className="ldr-input"
+              value={form.alternativePhone}
+              onChange={(e) => setForm({ ...form, alternativePhone: e.target.value })}
+              placeholder="Add an alternative calling helpline (optional)"
+            />
+          </div>
+        </div>
+
+        <div className="ldr-form-row-2" style={{ marginBottom: 12 }}>
+          <div>
+            <label className="ldr-label">Primary WhatsApp CV Number *</label>
             <input
               className="ldr-input"
               value={form.whatsappNumber}
@@ -2037,52 +2970,125 @@ function ContactInfoPanel() {
               placeholder="+91 93198 73780"
             />
           </div>
+          <div>
+            <label className="ldr-label">Alternative WhatsApp Number (Optional)</label>
+            <input
+              className="ldr-input"
+              value={form.alternativeWhatsapp}
+              onChange={(e) => setForm({ ...form, alternativeWhatsapp: e.target.value })}
+              placeholder="Add an alternative WhatsApp desk number (optional)"
+            />
+          </div>
         </div>
+
+        <div style={{ maxWidth: 460 }}>
+          <label className="ldr-label">Official Email Address *</label>
+          <input
+            className="ldr-input"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            placeholder="ldrfleetmanagement@gmail.com"
+          />
+        </div>
+      </div>
+
+      {/* Strictly Isolated Owner / Proprietor Info */}
+      <div className="admin-form-card" style={{ borderColor: 'rgba(212, 175, 74, 0.5)' }}>
+        <h3 style={{ color: 'var(--gold)', marginBottom: 6, fontSize: 18 }}>
+          Proprietor / Owner Information (Strictly Isolated)
+        </h3>
+        <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>
+          Displayed ONLY inside the statutory Proprietor / Owner Information card on the About Us page (when enabled). Never listed on job posts, hiring notices, CV buttons, or direct contact bars.
+        </p>
 
         <div className="ldr-form-row-2" style={{ marginBottom: 12 }}>
           <div>
-            <label className="ldr-label">Secondary / Corporate Number</label>
+            <label className="ldr-label">Owner / Proprietor Name</label>
             <input
               className="ldr-input"
-              value={form.secondaryPhone}
-              onChange={(e) => setForm({ ...form, secondaryPhone: e.target.value })}
+              value={form.ownerName}
+              onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
+              placeholder="Ravi Kant"
+            />
+          </div>
+          <div>
+            <label className="ldr-label">Owner Role / Title</label>
+            <input
+              className="ldr-input"
+              value={form.ownerRole}
+              onChange={(e) => setForm({ ...form, ownerRole: e.target.value })}
+              placeholder="Proprietor / Owner"
+            />
+          </div>
+        </div>
+
+        <div className="ldr-form-row-2" style={{ alignItems: 'center' }}>
+          <div>
+            <label className="ldr-label">Owner Info Line (Shown ONLY in Owner Info)</label>
+            <input
+              className="ldr-input"
+              value={form.ownerPhone}
+              onChange={(e) => setForm({ ...form, ownerPhone: e.target.value })}
               placeholder="+91 98104 97750"
             />
           </div>
-          <div>
-            <label className="ldr-label">Official Email Address</label>
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              cursor: 'pointer',
+              color: '#fff',
+              fontSize: 14,
+              marginTop: 18,
+            }}
+          >
             <input
-              className="ldr-input"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="ldrfleetmanagement@gmail.com"
+              type="checkbox"
+              checked={form.showOwnerInfo}
+              onChange={(e) => setForm({ ...form, showOwnerInfo: e.target.checked })}
+              style={{ accentColor: 'var(--gold)' }}
             />
-          </div>
+            <span>Show Proprietor / Owner Info Box on About Us Page</span>
+          </label>
         </div>
+      </div>
 
-        <div className="ldr-form-row-2" style={{ marginBottom: 20 }}>
+      {/* Office Locations Shortcut */}
+      {canAccessAdminTab(session, 'branches') && (
+        <div
+          className="admin-form-card"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
           <div>
-            <label className="ldr-label">Registered Head Office Address</label>
-            <textarea
-              className="ldr-textarea"
-              rows={3}
-              value={form.headOfficeAddress}
-              onChange={(e) => setForm({ ...form, headOfficeAddress: e.target.value })}
-            />
+            <strong style={{ color: '#fff', display: 'block', marginBottom: 2 }}>
+              Head Office, Branches &amp; Google Maps Locations
+            </strong>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              Add new branches, update office addresses, timings, or paste exact Google Maps links/coordinates.
+            </span>
           </div>
-          <div>
-            <label className="ldr-label">Branch Office Address</label>
-            <textarea
-              className="ldr-textarea"
-              rows={3}
-              value={form.branchOfficeAddress}
-              onChange={(e) => setForm({ ...form, branchOfficeAddress: e.target.value })}
-            />
-          </div>
+          <button
+            type="button"
+            className="admin-action-btn is-selected"
+            onClick={() => onNavigate('branches')}
+          >
+            <MapPin size={14} />
+            <span>Open Branches &amp; Google Maps</span>
+          </button>
         </div>
+      )}
 
+      {/* Homepage Text & Disclaimers */}
+      <div className="admin-form-card">
         <h3 style={{ color: 'var(--gold)', marginBottom: 14, fontSize: 18 }}>
-          Homepage Text &amp; Slideshow Settings
+          Homepage Text, Slideshow &amp; Compliance Disclaimers
         </h3>
 
         <div style={{ marginBottom: 12 }}>
@@ -2104,7 +3110,7 @@ function ContactInfoPanel() {
           />
         </div>
 
-        <div className="ldr-form-row-2" style={{ marginBottom: 18 }}>
+        <div className="ldr-form-row-2" style={{ marginBottom: 12 }}>
           <div>
             <label className="ldr-label">Top Navigation Bar Tagline</label>
             <input
@@ -2125,6 +3131,26 @@ function ContactInfoPanel() {
               <option value={8000}>Slow (8 seconds)</option>
             </select>
           </div>
+        </div>
+
+        <div style={{ marginBottom: 12 }}>
+          <label className="ldr-label">Government Recruitment Disclaimer</label>
+          <textarea
+            className="ldr-textarea"
+            rows={2}
+            value={form.govDisclaimer}
+            onChange={(e) => setForm({ ...form, govDisclaimer: e.target.value })}
+          />
+        </div>
+
+        <div style={{ marginBottom: 18 }}>
+          <label className="ldr-label">Footer Anti-Fraud Verification Notice</label>
+          <textarea
+            className="ldr-textarea"
+            rows={2}
+            value={form.antiFraudShortNotice}
+            onChange={(e) => setForm({ ...form, antiFraudShortNotice: e.target.value })}
+          />
         </div>
 
         <button

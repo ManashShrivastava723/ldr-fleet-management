@@ -7,18 +7,53 @@ import {
   WhatsAppDirectButton,
 } from '../components/ActionButtons';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { INDUSTRIES_LIST } from '../data/industries';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export function IndustriesPage() {
   const { slug } = useParams<{ slug?: string }>();
-  const activeIndustry =
-    INDUSTRIES_LIST.find((ind) => ind.slug === slug) ?? INDUSTRIES_LIST[0];
+  const { sectors, allSectorsLoaded } = useSiteSettings();
+  const matchedBySlug = slug ? sectors.find((ind) => ind.slug === slug) : undefined;
+
+  if (slug && !matchedBySlug && !allSectorsLoaded) {
+    return (
+      <section className="ldr-section">
+        <div className="ldr-container">
+          <div className="ldr-panel" style={{ textAlign: 'center', color: 'var(--gold)' }}>
+            Loading job sector details...
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const activeIndustry = matchedBySlug ?? sectors[0];
+
+  if (!activeIndustry) {
+    return (
+      <>
+        <PageBreadcrumb
+          title="Industries We Serve"
+          subtitle="Recruitment and workforce deployment across India."
+          trail={[{ label: 'Industries' }]}
+        />
+        <section className="ldr-section">
+          <div className="ldr-container">
+            <div className="ldr-panel">
+              <h2>Job Sectors Coming Soon</h2>
+              <p>Connect directly with our recruitment desk for active sector openings.</p>
+              <SendCvWhatsAppButton label="Send CV to WhatsApp" />
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
       <PageBreadcrumb
         title={slug ? activeIndustry.name : 'Industries We Serve'}
-        subtitle="Supporting 14 diverse industry verticals across India with structured recruitment, screening, and workforce deployment."
+        subtitle={`Supporting ${sectors.length} diverse industry verticals across India with structured recruitment, screening, and workforce deployment.`}
         trail={
           slug
             ? [{ label: 'Industries', to: '/industries' }, { label: activeIndustry.name }]
@@ -55,7 +90,7 @@ export function IndustriesPage() {
                   {activeIndustry.shortTag}
                 </p>
                 <p>{activeIndustry.overview}</p>
-                <p>{activeIndustry.workforceApproach}</p>
+                {activeIndustry.workforceApproach && <p>{activeIndustry.workforceApproach}</p>}
 
                 <div
                   style={{
@@ -87,7 +122,7 @@ export function IndustriesPage() {
                       <Briefcase size={15} /> Typical Hiring Levels
                     </div>
                     <span style={{ fontSize: 14, color: '#FFFFFF' }}>
-                      {activeIndustry.typicalLevels}
+                      {activeIndustry.typicalLevels || 'Entry-Level, Skilled & Supervisory Roles'}
                     </span>
                   </div>
 
@@ -113,42 +148,46 @@ export function IndustriesPage() {
                       <MapPin size={15} /> Key Hiring Hubs
                     </div>
                     <span style={{ fontSize: 14, color: '#FFFFFF' }}>
-                      {activeIndustry.locations}
+                      {activeIndustry.locations || 'Delhi NCR & Pan-India'}
                     </span>
                   </div>
                 </div>
 
-                <h3 style={{ fontSize: 19, color: 'var(--gold)', marginBottom: 12 }}>
-                  Key Roles We Source in {activeIndustry.name}
-                </h3>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-                    gap: 10,
-                    marginBottom: 24,
-                  }}
-                >
-                  {activeIndustry.keyRoles.map((role) => (
+                {activeIndustry.keyRoles.length > 0 && (
+                  <>
+                    <h3 style={{ fontSize: 19, color: 'var(--gold)', marginBottom: 12 }}>
+                      Key Roles We Source in {activeIndustry.name}
+                    </h3>
                     <div
-                      key={role}
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
                         gap: 10,
-                        background: 'rgba(16, 28, 48, 0.55)',
-                        border: '1px solid var(--border-navy)',
-                        borderRadius: 8,
-                        padding: '10px 12px',
-                        fontSize: 14,
-                        color: '#FFFFFF',
+                        marginBottom: 24,
                       }}
                     >
-                      <CheckCircle2 size={16} color="#D4AF4A" style={{ flexShrink: 0 }} />
-                      <span>{role}</span>
+                      {activeIndustry.keyRoles.map((role) => (
+                        <div
+                          key={role}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            background: 'rgba(16, 28, 48, 0.55)',
+                            border: '1px solid var(--border-navy)',
+                            borderRadius: 8,
+                            padding: '10px 12px',
+                            fontSize: 14,
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          <CheckCircle2 size={16} color="#D4AF4A" style={{ flexShrink: 0 }} />
+                          <span>{role}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </>
+                )}
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                   <SendCvWhatsAppButton
@@ -174,13 +213,13 @@ export function IndustriesPage() {
               </p>
             </div>
 
-            {/* Right Sidebar: All 14 Industries */}
+            {/* Right Sidebar: All Active Job Sectors */}
             <aside className="ldr-panel">
               <h3 style={{ fontSize: 18, color: 'var(--gold)', marginBottom: 14 }}>
-                All 14 Industries We Serve
+                All {sectors.length} Industries We Serve
               </h3>
               <ul className="ldr-sidebar-list">
-                {INDUSTRIES_LIST.map((industry) => (
+                {sectors.map((industry) => (
                   <li key={industry.id}>
                     <Link
                       to={`/industries/${industry.slug}`}

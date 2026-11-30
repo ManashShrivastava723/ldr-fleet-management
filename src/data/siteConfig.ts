@@ -6,6 +6,8 @@ export interface PhoneLine {
   waHref: string;
 }
 
+export const OWNER_PHONE_LAST10 = '9810497750';
+
 export const SITE_CONFIG = {
   companyName: 'LDR Fleet Management',
   shortName: 'LDR Fleet',
@@ -21,7 +23,7 @@ export const SITE_CONFIG = {
   employerSummary:
     'LDR Fleet Management provides end-to-end workforce mobility solutions for businesses across India. Our mission is to help you hire, manage, and grow your workforce efficiently.',
   jobSeekerSummary:
-    'Looking for a job? Connect directly with our recruitment desk via WhatsApp or Email and align with trusted employers across logistics, manufacturing, retail, and 14+ industries.',
+    'Looking for a job? Connect directly with our recruitment desk via WhatsApp or Email and align with trusted employers across logistics, manufacturing, retail, and diverse partner industries.',
   strongerWorkforceBanner: {
     title: "Let's Build a Stronger Workforce",
     subtitle: 'Together, for a connected, skilled and prosperous India.',
@@ -33,6 +35,7 @@ export const SITE_CONFIG = {
   primaryWhatsAppDigits: '919319873780',
   primaryCallDisplay: '+91 93198 73780',
   primaryCallHref: 'tel:+919319873780',
+  // Direct hiring & public support lines ONLY (Owner personal number is strictly excluded)
   phones: [
     {
       label: 'Primary Recruitment, Calling & WhatsApp CV Desk',
@@ -41,32 +44,41 @@ export const SITE_CONFIG = {
       telHref: 'tel:+919319873780',
       waHref: 'https://wa.me/919319873780',
     },
-    {
-      label: 'Employer & Corporate Coordination Desk',
-      raw: '9810497750',
-      display: '+91 98104 97750',
-      telHref: 'tel:+919810497750',
-      waHref: 'https://wa.me/919810497750',
-    },
   ] as PhoneLine[],
+  // Owner / Proprietor Info ONLY (never exposed in hiring, job posts, CV desks, or direct contact)
+  ownerInfo: {
+    name: 'Ravi Kant',
+    role: 'Proprietor / Owner',
+    tradeName: 'L.D.R. Fleet Management',
+    phoneRaw: '9810497750',
+    phoneDisplay: '+91 98104 97750',
+    phoneHref: 'tel:+919810497750',
+    note: 'Strictly for statutory proprietorship verification & owner-level escalation only. For all job inquiries, CV submissions, and recruitment support, please contact +91 93198 73780.',
+  },
   offices: {
     headOffice: {
       badge: 'Registered Head Office — North Delhi',
       title: 'North Delhi Registered Head Office',
       address:
-        'Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084',
-      cityQuery: 'Tomar Colony West Sant Nagar Burari Delhi 110084',
+        'Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Gali No. 14, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084',
+      cityQuery:
+        'Gali No. 14, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi 110084',
       mapEmbedUrl:
-        'https://maps.google.com/maps?q=Tomar%20Colony%20Burari%20Delhi%20110084&t=&z=14&ie=UTF8&iwloc=&output=embed',
+        'https://maps.google.com/maps?q=Gali%20No.%2014%2C%20Tomar%20Colony%2C%20West%20Sant%20Nagar%2C%20Near%20Shani%20Mandir%2C%20Burari%2C%20Delhi%20110084&t=&z=16&ie=UTF8&iwloc=&output=embed',
+      googleMapsUrl:
+        'https://www.google.com/maps/search/?api=1&query=Gali%20No.%2014%2C%20Tomar%20Colony%2C%20West%20Sant%20Nagar%2C%20Near%20Shani%20Mandir%2C%20Burari%2C%20Delhi%20110084',
     },
     branchOffice: {
       badge: 'Branch Office',
       title: 'Manesar Branch Office (Gurugram)',
       address:
         'Kasan Road Near Gurgaon National Highway, Manesar – 122052, Gurugram (Haryana)',
-      cityQuery: 'Kasan Road IMT Manesar Gurugram Haryana 122052',
+      cityQuery:
+        'Kasan Road, Near Gurgaon National Highway, IMT Manesar, Gurugram, Haryana 122052',
       mapEmbedUrl:
-        'https://maps.google.com/maps?q=Kasan%20Road%20Manesar%20Gurugram%20Haryana%20122052&t=&z=14&ie=UTF8&iwloc=&output=embed',
+        'https://maps.google.com/maps?q=Kasan%20Road%2C%20IMT%20Manesar%2C%20Gurugram%2C%20Haryana%20122052&t=&z=15&ie=UTF8&iwloc=&output=embed',
+      googleMapsUrl:
+        'https://www.google.com/maps/search/?api=1&query=Kasan%20Road%2C%20IMT%20Manesar%2C%20Gurugram%2C%20Haryana%20122052',
     },
   },
   registrations: {
@@ -99,7 +111,7 @@ export const SITE_CONFIG = {
   govDisclaimer:
     'Government recruitment is conducted by the relevant authorities. No appointment or selection is guaranteed.',
   antiFraudShortNotice:
-    'Official communication is handled strictly through LDR Fleet Management phone lines (+91 93198 73780, +91 98104 97750), email (ldrfleetmanagement@gmail.com), and website (ldrfleetmanagement.com). Do not pay unauthorized individuals claiming guaranteed job appointments.',
+    'Official recruitment communication is handled strictly through LDR Fleet Management phone line (+91 93198 73780), email (ldrfleetmanagement@gmail.com), and website (ldrfleetmanagement.com). Do not pay unauthorized individuals claiming guaranteed job appointments.',
   panIndiaCities: [
     'Delhi NCR',
     'Manesar & Gurugram',
@@ -139,6 +151,168 @@ export interface SendCvContactInput {
 export interface ContactOverride {
   whatsappDigits?: string;
   email?: string;
+}
+
+export function isOwnerPhoneNumber(phone: string | undefined | null): boolean {
+  if (!phone) return false;
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 10) return false;
+  return digits.slice(-10) === OWNER_PHONE_LAST10 || digits.includes(OWNER_PHONE_LAST10);
+}
+
+export function stripOwnerNumberFromText(text: string): string {
+  return text
+    .replace(
+      /(?:,\s*|\s*[|/•-]\s*)?(?:(?:\+|0{0,2})?91[\s.-]*)?(?:0[\s.-]*)?9[\s.-]*8[\s.-]*1[\s.-]*0[\s.-]*4[\s.-]*9[\s.-]*7[\s.-]*7[\s.-]*5[\s.-]*0(?:\s*,)?/g,
+      '',
+    )
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,|/•-]+|[\s,|/•-]+$/g, '')
+    .trim();
+}
+
+export function sanitizeExternalUrl(url: string | undefined | null): string {
+  const trimmed = (url ?? '').trim();
+  if (!trimmed) return '';
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+  const normalized =
+    !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) &&
+    /^(?:www\.|maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(
+      trimmed,
+    )
+      ? `https://${trimmed}`
+      : trimmed;
+  if (/^https?:\/\//i.test(normalized)) {
+    return normalized;
+  }
+  return '';
+}
+
+export function resolveGoogleMapsUrls(
+  inputUrlOrQuery: string,
+  fallbackAddress: string,
+): { embedUrl: string; directUrl: string } {
+  const rawInput = inputUrlOrQuery.trim();
+  const fallback = fallbackAddress.trim() || SITE_CONFIG.offices.headOffice.cityQuery;
+
+  // Support pasting full <iframe src="..."> snippet from Google Maps Share -> Embed
+  let cleaned = rawInput;
+  const iframeSrcMatch = rawInput.match(/src=["']([^"']+)["']/i);
+  if (iframeSrcMatch?.[1]) {
+    cleaned = iframeSrcMatch[1].trim();
+  }
+  cleaned = cleaned.replace(/&amp;/gi, '&');
+
+  // Normalize bare Google Maps URLs pasted without protocol (e.g. "maps.app.goo.gl/...")
+  if (
+    !/^https?:\/\//i.test(cleaned) &&
+    /^(?:www\.)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(
+      cleaned,
+    )
+  ) {
+    cleaned = `https://${cleaned}`;
+  }
+
+  if (!cleaned) {
+    const encoded = encodeURIComponent(fallback);
+    return {
+      embedUrl: `https://maps.google.com/maps?q=${encoded}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+      directUrl: `https://www.google.com/maps/search/?api=1&query=${encoded}`,
+    };
+  }
+
+  // Direct Google Maps embed URL
+  if (
+    /^https?:\/\/(www\.)?(?:google\.[a-z.]+|maps\.google\.[a-z.]+)\/maps\/embed/i.test(cleaned) ||
+    (/^https?:\/\//i.test(cleaned) && /output=embed/i.test(cleaned))
+  ) {
+    const pbPinMatch = cleaned.match(/!2d(-?\d{1,3}(?:\.\d+)?)!3d(-?\d{1,2}(?:\.\d+)?)/);
+    const pbAltMatch = cleaned.match(/!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
+    const qMatch = cleaned.match(/[?&](?:q|query)=([^&]+)/i);
+    let directUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallback)}`;
+    if (pbPinMatch) {
+      directUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${pbPinMatch[2]},${pbPinMatch[1]}`)}`;
+    } else if (pbAltMatch) {
+      directUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${pbAltMatch[1]},${pbAltMatch[2]}`)}`;
+    } else if (qMatch?.[1]) {
+      directUrl = `https://www.google.com/maps/search/?api=1&query=${qMatch[1]}`;
+    }
+    return {
+      embedUrl: cleaned,
+      directUrl,
+    };
+  }
+
+  // Raw lat,lng coordinate pair e.g. "28.7456, 77.2012" (or "loc:28.7456, 77.2012")
+  const coordOnlyMatch = cleaned.match(
+    /^(?:loc:)?\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/i,
+  );
+  if (coordOnlyMatch) {
+    const coords = `${coordOnlyMatch[1]},${coordOnlyMatch[2]}`;
+    return {
+      embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(coords)}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+      directUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`,
+    };
+  }
+
+  // Google Maps place/search URL (supports !3dlat!4dlng exact pin, @lat,lng, ll=, q=/query=/destination=)
+  if (/^https?:\/\//i.test(cleaned)) {
+    const pinCoordMatch = cleaned.match(/!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
+    if (pinCoordMatch) {
+      const coords = `${pinCoordMatch[1]},${pinCoordMatch[2]}`;
+      return {
+        embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(coords)}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+        directUrl: cleaned,
+      };
+    }
+    const atCoordMatch = cleaned.match(/@(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/);
+    if (atCoordMatch) {
+      const coords = `${atCoordMatch[1]},${atCoordMatch[2]}`;
+      return {
+        embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(coords)}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+        directUrl: cleaned,
+      };
+    }
+    const llMatch = cleaned.match(/[?&]ll=(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/i);
+    if (llMatch) {
+      const coords = `${llMatch[1]},${llMatch[2]}`;
+      return {
+        embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(coords)}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+        directUrl: cleaned,
+      };
+    }
+    const qMatch = cleaned.match(/[?&](?:q|query|destination)=(?:loc:)?([^&]+)/i);
+    if (qMatch?.[1]) {
+      return {
+        embedUrl: `https://maps.google.com/maps?q=${qMatch[1]}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+        directUrl: cleaned,
+      };
+    }
+    // Fallback for shortened maps.app.goo.gl links: embed fallback address, link direct URL
+    const encodedFallback = encodeURIComponent(fallback);
+    return {
+      embedUrl: `https://maps.google.com/maps?q=${encodedFallback}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+      directUrl: cleaned,
+    };
+  }
+
+  const encoded = encodeURIComponent(cleaned);
+  return {
+    embedUrl: `https://maps.google.com/maps?q=${encoded}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+    directUrl: `https://www.google.com/maps/search/?api=1&query=${encoded}`,
+  };
+}
+
+export function slugifyText(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 export function normalizeWhatsAppDigits(raw: string): string {

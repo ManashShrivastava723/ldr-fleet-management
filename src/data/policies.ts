@@ -13,6 +13,8 @@ export interface PolicyDocument {
   badgeText: string;
   summary: string;
   sections: PolicySection[];
+  isActive?: boolean;
+  order?: number;
 }
 
 export const POLICY_DOCUMENTS: PolicyDocument[] = [
@@ -30,7 +32,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '1. Legal Identity & Statutory Registrations',
         paragraphs: [
-          'L.D.R. Fleet Management operates as a registered Proprietorship (Proprietor: Ravi Kant, incorporated 03/08/2021) headquartered at Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084, with a branch coordination desk at Kasan Road Near Gurgaon National Highway, Manesar – 122052, Gurugram (Haryana).',
+          'L.D.R. Fleet Management operates as a registered Proprietorship (Proprietor: Ravi Kant, incorporated 03/08/2021) headquartered at Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Gali No. 14, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084, with regional branch coordination desks including Kasan Road Near Gurgaon National Highway, Manesar – 122052, Gurugram (Haryana).',
         ],
         bullets: [
           'GSTIN (Form GST REG-06, Regular): 07KJXPK8458N2ZP (Valid from 27/11/2025).',
@@ -65,7 +67,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '5. Intellectual Property & Official Channels',
         paragraphs: [
-          'All brand assets, logos, layout elements, and written material on ldrfleetmanagement.com belong to LDR Fleet Management. Official communication is carried out solely through ldrfleetmanagement@gmail.com, ldrfleetmanagement.com, and our official phone lines (+91 93198 73780 and +91 98104 97750).',
+          'All brand assets, logos, layout elements, and written material on ldrfleetmanagement.com belong to LDR Fleet Management. Official recruitment and support communication is carried out solely through ldrfleetmanagement@gmail.com, ldrfleetmanagement.com, and our official helpline (+91 93198 73780).',
         ],
       },
     ],
@@ -131,7 +133,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
         bullets: [
           'WhatsApp CV Desk: +91 93198 73780 (tap any "Send CV to WhatsApp" button and attach your PDF or DOC/DOCX resume in chat).',
           'Direct Email CV Desk: ldrfleetmanagement@gmail.com (tap any "Send CV via Email" button to compose a pre-filled email and attach your CV directly).',
-          'Telephone & Office Desk: Call +91 93198 73780 or visit our Registered Office in Burari (North Delhi) or Manesar (Gurugram) branch during business hours.',
+          'Telephone & Office Desk: Call +91 93198 73780 or visit our Registered Head Office in Burari (North Delhi) or our regional branch offices during business hours.',
           'Include accurate current city, target job role/trade, experience level, and active contact number.',
         ],
       },
@@ -220,7 +222,7 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
       {
         heading: '3. Active Employer Mandates & Direct CV Matching Notice',
         paragraphs: [
-          'LDR Fleet Management matches candidate CVs submitted via WhatsApp (+91 93198 73780) or Email (ldrfleetmanagement@gmail.com) directly against active, verified employer mandates across our 14 partner industry sectors, which remain subject to real-time closure or headcount revision.',
+          'LDR Fleet Management matches candidate CVs submitted via WhatsApp (+91 93198 73780) or Email (ldrfleetmanagement@gmail.com) directly against active, verified employer mandates across our partner industry sectors, which remain subject to real-time closure or headcount revision.',
         ],
       },
     ],
@@ -280,9 +282,9 @@ export const POLICY_DOCUMENTS: PolicyDocument[] = [
         bullets: [
           'Official Website: ldrfleetmanagement.com',
           'Official Email (CV & Official Queries): ldrfleetmanagement@gmail.com',
-          'Official Primary Calling & WhatsApp Number: +91 93198 73780 (Corporate Secondary Line: +91 98104 97750)',
-          'Registered Head Office (North Delhi): Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084',
-          'Branch Office: Kasan Road Near Gurgaon National Highway, Manesar – 122052, Gurugram (Haryana)',
+          'Official Primary Calling & WhatsApp Number: +91 93198 73780',
+          'Registered Head Office (North Delhi): Ground Floor, Shop No. 3, Plot No. 34, Khasra No. 6/10, Gali No. 14, Tomar Colony, West Sant Nagar, Near Shani Mandir, Burari, Delhi – 110084',
+          'Regional Branch Desks: Including Kasan Road Near Gurgaon National Highway, Manesar – 122052, Gurugram (Haryana) and authorized expansion branches',
           'Statutory Credentials: GSTIN 07KJXPK8458N2ZP • Delhi Labour Reg. No. 2026100944 • MSME Udyam UDYAM-DL-04-0015689 • ISO 9001:2015 Cert. E20261056027',
         ],
       },

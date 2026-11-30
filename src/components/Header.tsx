@@ -13,7 +13,6 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
-import { POLICY_DOCUMENTS } from '../data/policies';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export function Header() {
@@ -21,7 +20,8 @@ export function Header() {
   const [openDropdown, setOpenDropdown] = useState<'portals' | 'policies' | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
-  const { settings, primaryCallHref, buildCvWhatsAppUrl, buildCvMailtoUrl } = useSiteSettings();
+  const { settings, policies, primaryCallHref, buildCvWhatsAppUrl, buildCvMailtoUrl } =
+    useSiteSettings();
 
   const sendCvUrl = buildCvWhatsAppUrl();
   const sendCvEmailUrl = buildCvMailtoUrl();
@@ -56,29 +56,31 @@ export function Header() {
 
   return (
     <>
-      <div className="ldr-top-bar">
-        <div className="ldr-fluid-container ldr-top-bar-inner">
-          <div className="ldr-top-left">
-            <span className="ldr-top-badge">ISO 9001:2015 Certified • Pan-India</span>
-            <span>{settings.topStripText}</span>
-          </div>
-          <div className="ldr-top-right">
-            <a href={sendCvEmailUrl} className="ldr-top-email" title="Send CV via Email">
-              <Mail size={14} color="#D4AF4A" />
-              <span>{settings.email}</span>
-            </a>
-            <a
-              href={sendCvUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ldr-top-cta-tab"
-            >
-              <Send size={14} />
-              <span>Send CV to WhatsApp</span>
-            </a>
+      {settings.sectionVisibility.topBar && (
+        <div className="ldr-top-bar">
+          <div className="ldr-fluid-container ldr-top-bar-inner">
+            <div className="ldr-top-left">
+              <span className="ldr-top-badge">ISO 9001:2015 Certified • Pan-India</span>
+              {settings.topStripText && <span>{settings.topStripText}</span>}
+            </div>
+            <div className="ldr-top-right">
+              <a href={sendCvEmailUrl} className="ldr-top-email" title="Send CV via Email">
+                <Mail size={14} color="#D4AF4A" />
+                <span>{settings.email}</span>
+              </a>
+              <a
+                href={sendCvUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ldr-top-cta-tab"
+              >
+                <Send size={14} />
+                <span>Send CV to WhatsApp</span>
+              </a>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <header className="ldr-navbar">
         <div className="ldr-fluid-container ldr-navbar-inner">
@@ -179,7 +181,7 @@ export function Header() {
                   <ChevronDown size={14} />
                 </button>
                 <div className="ldr-dropdown-menu" style={{ minWidth: 270 }}>
-                  {POLICY_DOCUMENTS.map((doc) => (
+                  {policies.map((doc) => (
                     <NavLink
                       key={doc.slug}
                       to={`/${doc.slug}`}
@@ -390,7 +392,7 @@ export function Header() {
                 Website Rules &amp; Compliance
               </p>
               <div className="ldr-sidebar-list">
-                {POLICY_DOCUMENTS.map((doc) => (
+                {policies.map((doc) => (
                   <Link
                     key={doc.slug}
                     to={`/${doc.slug}`}

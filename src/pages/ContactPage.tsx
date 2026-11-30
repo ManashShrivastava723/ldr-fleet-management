@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Building2,
+  Clock,
+  ExternalLink,
   Globe,
   Mail,
   MapPin,
@@ -20,8 +22,11 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { QuickSendCvWidget } from '../components/QuickSendCvWidget';
 import {
   SITE_CONFIG,
+  buildWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
+  normalizeTelHref,
+  resolveGoogleMapsUrls,
 } from '../data/siteConfig';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import { saveContactInquiry } from '../lib/ldrBackend';
@@ -29,10 +34,11 @@ import { saveContactInquiry } from '../lib/ldrBackend';
 export function ContactPage() {
   const [searchParams] = useSearchParams();
   const initialCity = searchParams.get('city') ?? '';
-  const { settings, media, phones, buildRawWhatsAppUrl } = useSiteSettings();
+  const { settings, media, branches, legalDocs, phones, whatsappLines, buildRawWhatsAppUrl } =
+    useSiteSettings();
 
   const [activeTab, setActiveTab] = useState<'candidate' | 'general'>('candidate');
-  const [mapBranch, setMapBranch] = useState<'head' | 'branch'>('head');
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('');
 
   const [inqName, setInqName] = useState('');
   const [inqPhone, setInqPhone] = useState('');
@@ -99,10 +105,17 @@ export function ContactPage() {
     });
   }
 
-  const activeOffice =
-    mapBranch === 'head'
-      ? SITE_CONFIG.offices.headOffice
-      : SITE_CONFIG.offices.branchOffice;
+  const activeBranch =
+    branches.find((b) => b.id === selectedBranchId) ?? branches[0] ?? null;
+
+  const activeMapUrls = activeBranch
+    ? resolveGoogleMapsUrls(
+        activeBranch.mapEmbedUrl || activeBranch.mapQuery || activeBranch.googleMapsUrl,
+        activeBranch.address,
+      )
+    : null;
+
+  const primaryLegalTag = legalDocs[1]?.registrationLabel || legalDocs[0]?.registrationLabel || '';
 
   return (
     <>
@@ -142,40 +155,117 @@ export function ContactPage() {
                   Official Coordinates &amp; Office Desks
                 </h3>
 
-                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <MapPin size={20} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
-                  <div>
-                    <strong style={{ color: '#FFFFFF', display: 'block' }}>
-                      {SITE_CONFIG.offices.headOffice.badge}
-                    </strong>
-                    <span>{settings.headOfficeAddress}</span>
+                {branches.map((branch) => (
+                  <div key={branch.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                    {branch.isHeadOffice ? (
+                      <MapPin size={20} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
+                    ) : (
+                      <Building2 size={20} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
+                    )}
+                    <div>
+                      <strong style={{ color: '#FFFFFF', display: 'block' }}>
+                        {branch.badge || branch.title}
+                      </strong>
+                      <span>{branch.address}</span>
+                      {(branch.timings || branch.phone || branch.email || branch.details) && (
+                        <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>
+                          {branch.details && <div>{branch.details}</div>}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', marginTop: 2 }}>
+                            {branch.timings && (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                <Clock size={12} color="#D4AF4A" />
+                                {branch.timings}
+                              </span>
+                            )}
+                            {branch.phone && (
+                              <a
+                                href={normalizeTelHref(branch.phone)}
+                                style={{ color: 'var(--gold)', fontWeight: 700 }}
+                              >
+                                Desk: {branch.phone}
+                              </a>
+                            )}
+                            {branch.email && (
+                              <a
+                                href={`mailto:${branch.email}`}
+                                style={{ color: '#93C5FD', fontWeight: 700 }}
+                              >
+                                {branch.email}
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {branch.googleMapsUrl && (
+                        <div style={{ marginTop: 4 }}>
+                          <a
+                            href={branch.googleMapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              color: 'var(--gold)',
+                              fontSize: 12.5,
+                              fontWeight: 700,
+                              textDecoration: 'underline',
+                            }}
+                          >
+                            <span>View on Google Maps</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                  <Building2 size={20} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
-                  <div>
-                    <strong style={{ color: '#FFFFFF', display: 'block' }}>
-                      {SITE_CONFIG.offices.branchOffice.badge}
-                    </strong>
-                    <span>{settings.branchOfficeAddress}</span>
-                  </div>
-                </div>
+                ))}
 
                 <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                   <PhoneCall size={20} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
                   <div>
                     <strong style={{ color: '#FFFFFF', display: 'block', marginBottom: 4 }}>
-                      Official Telephone, WhatsApp &amp; Helplines
+                      Official Calling Lines
                     </strong>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      {phones.map((p) => (
+                      {phones.map((p, idx) => (
                         <a
-                          key={p.raw + p.display}
+                          key={`${p.raw}-${idx}`}
                           href={p.telHref}
                           style={{ color: 'var(--gold)', fontWeight: 700, fontSize: 15 }}
                         >
-                          {p.display} — <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{p.label}</span>
+                          {p.display} —{' '}
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+                            {p.label}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  <MessageCircle size={20} color="#25D366" style={{ flexShrink: 0, marginTop: 3 }} />
+                  <div>
+                    <strong style={{ color: '#FFFFFF', display: 'block', marginBottom: 4 }}>
+                      WhatsApp Recruitment Desks
+                    </strong>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {whatsappLines.map((w, idx) => (
+                        <a
+                          key={w.raw + idx}
+                          href={buildWhatsAppUrl(
+                            'Hello LDR Fleet Management Team, I would like to connect regarding career opportunities or hiring support.',
+                            w.raw,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#25D366', fontWeight: 700, fontSize: 15 }}
+                        >
+                          {w.display} —{' '}
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+                            {w.label}
+                          </span>
                         </a>
                       ))}
                     </div>
@@ -192,7 +282,8 @@ export function ContactPage() {
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                   <Globe size={20} color="#D4AF4A" style={{ flexShrink: 0 }} />
                   <span>
-                    {SITE_CONFIG.websiteDisplay} • GSTIN: {SITE_CONFIG.registrations.gstin}
+                    {SITE_CONFIG.websiteDisplay}
+                    {primaryLegalTag ? ` • ${primaryLegalTag}` : ''}
                   </span>
                 </div>
 
@@ -417,56 +508,76 @@ export function ContactPage() {
             </div>
           </div>
 
-          {/* Office Maps Switcher */}
-          <div className="ldr-panel">
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-                marginBottom: 18,
-              }}
-            >
-              <div>
-                <h2 style={{ fontSize: 24, marginBottom: 4 }}>
-                  Our Office Locations
-                </h2>
-                <p style={{ marginBottom: 0, fontSize: 14.5 }}>
-                  {mapBranch === 'head' ? settings.headOfficeAddress : settings.branchOfficeAddress}
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => setMapBranch('head')}
-                  className={`ldr-pill-btn is-compact ${
-                    mapBranch === 'head' ? 'variant-gold' : 'variant-call'
-                  }`}
-                >
-                  <span>North Delhi Head Office</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMapBranch('branch')}
-                  className={`ldr-pill-btn is-compact ${
-                    mapBranch === 'branch' ? 'variant-gold' : 'variant-call'
-                  }`}
-                >
-                  <span>Manesar Branch Office</span>
-                </button>
-              </div>
-            </div>
+          {/* Dynamic Office Maps Switcher */}
+          {activeBranch && activeMapUrls && (
+            <div className="ldr-panel">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                  marginBottom: 18,
+                }}
+              >
+                <div style={{ maxWidth: 680 }}>
+                  <h2 style={{ fontSize: 24, marginBottom: 4 }}>
+                    Our Office Locations ({branches.length})
+                  </h2>
+                  <p style={{ marginBottom: 6, fontSize: 14.5 }}>
+                    <strong style={{ color: 'var(--gold)' }}>{activeBranch.title}:</strong>{' '}
+                    {activeBranch.address}
+                  </p>
+                  <a
+                    href={activeBranch.googleMapsUrl || activeMapUrls.directUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      color: 'var(--gold)',
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    <MapPin size={14} />
+                    <span>Open Exact Location in Google Maps</span>
+                    <ExternalLink size={13} />
+                  </a>
+                </div>
 
-            <iframe
-              title={activeOffice.title}
-              src={activeOffice.mapEmbedUrl}
-              className="ldr-map-frame"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  {branches.map((branch) => {
+                    const isSelected = branch.id === activeBranch.id;
+                    return (
+                      <button
+                        key={branch.id}
+                        type="button"
+                        onClick={() => setSelectedBranchId(branch.id)}
+                        className={`ldr-pill-btn is-compact ${
+                          isSelected ? 'variant-gold' : 'variant-call'
+                        }`}
+                      >
+                        <span>{branch.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <iframe
+                key={`${activeBranch.id}-${activeMapUrls.embedUrl}`}
+                title={activeBranch.title}
+                src={activeMapUrls.embedUrl}
+                className="ldr-map-frame"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          )}
         </div>
       </section>
     </>

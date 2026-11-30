@@ -325,10 +325,22 @@ textarea {
   color: var(--gold);
 }
 
+.ldr-pill-btn:not(:has(.ldr-pill-circle)) {
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+}
+
 .ldr-pill-btn.is-compact {
   font-size: 13px;
   padding: 5px 5px 5px 16px;
   gap: 10px;
+}
+
+.ldr-pill-btn.is-compact:not(:has(.ldr-pill-circle)) {
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 16px;
 }
 
 .ldr-pill-btn.is-compact .ldr-pill-circle {
@@ -2064,11 +2076,48 @@ textarea {
   background: var(--bg-card);
   border: 1px solid var(--gold-border);
   border-radius: 16px;
-  padding: 36px 32px;
+  padding: 34px 30px;
   width: 100%;
-  max-width: 420px;
+  max-width: 460px;
   box-shadow: var(--shadow-card);
   text-align: center;
+}
+
+.admin-role-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(11, 20, 36, 0.85);
+  border: 1px solid var(--border-navy);
+  margin-bottom: 18px;
+}
+
+.admin-role-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-role-tab:hover {
+  color: #ffffff;
+}
+
+.admin-role-tab.is-active {
+  background: rgba(212, 175, 74, 0.18);
+  border-color: var(--gold-border);
+  color: var(--gold);
 }
 
 .admin-layout {
@@ -2078,12 +2127,12 @@ textarea {
 }
 
 .admin-sidebar {
-  width: 255px;
+  width: 274px;
   background: var(--bg-deep);
   border-right: 1px solid var(--gold-border);
   display: flex;
   flex-direction: column;
-  padding: 20px 14px;
+  padding: 18px 14px;
   gap: 8px;
   flex-shrink: 0;
   position: sticky;
@@ -2093,16 +2142,62 @@ textarea {
 }
 
 .admin-sidebar-brand {
-  padding: 6px 10px 18px;
+  padding: 4px 6px 14px;
   border-bottom: 1px solid var(--border-navy);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+}
+
+.admin-user-card {
+  margin-top: 12px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: rgba(24, 40, 74, 0.72);
+  border: 1px solid var(--border-navy);
+}
+
+.admin-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.admin-role-badge.is-main {
+  background: rgba(212, 175, 74, 0.2);
+  color: var(--gold);
+  border: 1px solid var(--gold-border);
+}
+
+.admin-role-badge.is-staff {
+  background: rgba(37, 211, 102, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(37, 211, 102, 0.38);
 }
 
 .admin-sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   flex: 1;
+}
+
+.admin-sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.admin-sidebar-section-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 4px 10px 3px;
 }
 
 .admin-sidebar-btn {
@@ -2170,6 +2265,14 @@ textarea {
   gap: 16px;
 }
 
+.admin-stat-card-wrap {
+  position: relative;
+}
+
+.admin-stat-card-wrap:has(.admin-stat-remove) .admin-stat-card {
+  padding-right: 38px;
+}
+
 .admin-stat-card {
   background: var(--bg-card);
   border: 1px solid var(--border-navy);
@@ -2183,6 +2286,31 @@ textarea {
 
 .admin-stat-card:hover {
   border-color: var(--gold-border);
+}
+
+.admin-stat-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border-navy);
+  background: rgba(11, 20, 36, 0.85);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.2s, color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+
+.admin-stat-remove:hover {
+  opacity: 1;
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.16);
 }
 
 .admin-stat-num {
@@ -2437,9 +2565,10 @@ textarea {
 
   .admin-sidebar {
     position: fixed;
-    left: -270px;
+    left: -290px;
     top: 0;
     bottom: 0;
+    height: auto;
     z-index: 105;
     transition: left 0.25s ease;
   }
