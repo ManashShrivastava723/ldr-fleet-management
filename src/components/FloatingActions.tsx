@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowUp, Mail, MessageCircle, PhoneCall, Send } from 'lucide-react';
-import {
-  SITE_CONFIG,
-  buildSendCvMailtoUrl,
-  buildSendCvWhatsAppUrl,
-} from '../data/siteConfig';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export function FloatingActions() {
   const [showTop, setShowTop] = useState(false);
+  const { settings, primaryCallHref, buildCvWhatsAppUrl, buildCvMailtoUrl } = useSiteSettings();
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 360);
@@ -15,8 +12,8 @@ export function FloatingActions() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const sendCvHref = buildSendCvWhatsAppUrl();
-  const sendCvEmailHref = buildSendCvMailtoUrl();
+  const sendCvHref = buildCvWhatsAppUrl();
+  const sendCvEmailHref = buildCvMailtoUrl();
 
   return (
     <>
@@ -58,13 +55,13 @@ export function FloatingActions() {
         </a>
 
         <a
-          href={SITE_CONFIG.primaryCallHref}
+          href={primaryCallHref}
           className="ldr-float-circle is-call"
-          aria-label={`Call ${SITE_CONFIG.primaryCallDisplay}`}
-          title={`Call ${SITE_CONFIG.primaryCallDisplay}`}
+          aria-label={`Call ${settings.primaryPhone}`}
+          title={`Call ${settings.primaryPhone}`}
         >
           <PhoneCall size={20} />
-          <span className="ldr-float-tooltip">Call {SITE_CONFIG.primaryCallDisplay}</span>
+          <span className="ldr-float-tooltip">Call {settings.primaryPhone}</span>
         </a>
       </div>
 
@@ -89,7 +86,7 @@ export function FloatingActions() {
         </a>
 
         <a
-          href={SITE_CONFIG.primaryCallHref}
+          href={primaryCallHref}
           className="ldr-mobile-bar-btn is-call"
         >
           <PhoneCall size={14} />

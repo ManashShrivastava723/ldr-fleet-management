@@ -12,6 +12,8 @@ import {
   buildWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
+  normalizeTelHref,
+  normalizeWhatsAppDigits,
 } from '../src/data/siteConfig.ts';
 import { firebaseConfig } from '../src/lib/firebase.ts';
 import { SERVICES_LIST } from '../src/data/services.ts';
@@ -209,4 +211,32 @@ test('Firebase project config and Vercel SPA rewrite config are valid', () => {
     Array.isArray(vercelCfg.rewrites) &&
       vercelCfg.rewrites.some((r: { destination?: string }) => r.destination === '/index.html'),
   );
+});
+
+test('Admin contact overrides, /admin route, and firestore rules are properly configured', () => {
+  assert.equal(normalizeWhatsAppDigits('+91 98765 43210'), '919876543210');
+  assert.equal(normalizeWhatsAppDigits('9876543210'), '919876543210');
+  assert.equal(normalizeTelHref('9876543210'), 'tel:+919876543210');
+
+  const customWa = buildSendCvWhatsAppUrl(
+    { role: 'Driver' },
+    { whatsappDigits: '919876543210', email: 'hr@custom.in' },
+  );
+  assert.ok(customWa.startsWith('https://wa.me/919876543210?text='));
+
+  const customMail = buildSendCvMailtoUrl(
+    { role: 'Driver' },
+    { whatsappDigits: '919876543210', email: 'hr@custom.in' },
+  );
+  assert.ok(customMail.startsWith('mailto:hr@custom.in?subject='));
+
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.ok(appSource.includes('/admin'));
+
+  const rulesSource = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.ok(rulesSource.includes('jobPostings'));
+  assert.ok(rulesSource.includes('adminHeroSlides'));
+  assert.ok(rulesSource.includes('adminNotices'));
+  assert.ok(rulesSource.includes('adminSettings'));
+  assert.ok(rulesSource.includes('adminMedia'));
 });

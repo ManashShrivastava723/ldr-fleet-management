@@ -2,15 +2,9 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Mail, MessageCircle, PhoneCall, Send } from 'lucide-react';
 import { INDUSTRIES_LIST } from '../data/industries';
-import {
-  SITE_CONFIG,
-  buildSendCvGmailUrl,
-  buildSendCvMailtoUrl,
-  buildSendCvWhatsAppUrl,
-  hasValidPhoneDigits,
-  isNonBlank,
-} from '../data/siteConfig';
+import { hasValidPhoneDigits, isNonBlank } from '../data/siteConfig';
 import { useAuth } from '../hooks/useAuth';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 import { saveCandidateApplication } from '../lib/ldrBackend';
 
 interface QuickSendCvWidgetProps {
@@ -34,6 +28,13 @@ export function QuickSendCvWidget({
 }: QuickSendCvWidgetProps) {
   const uid = useId();
   const { user, profile } = useAuth();
+  const {
+    settings,
+    primaryCallHref,
+    buildCvWhatsAppUrl,
+    buildCvMailtoUrl,
+    buildCvGmailUrl,
+  } = useSiteSettings();
   const [candidateName, setCandidateName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState(defaultCity);
@@ -113,9 +114,9 @@ export function QuickSendCvWidget({
     const cleanInput = validateAndBuildInput();
     if (!cleanInput) return;
 
-    const wa = buildSendCvWhatsAppUrl(cleanInput);
-    const mail = buildSendCvMailtoUrl(cleanInput);
-    const gmail = buildSendCvGmailUrl(cleanInput);
+    const wa = buildCvWhatsAppUrl(cleanInput);
+    const mail = buildCvMailtoUrl(cleanInput);
+    const gmail = buildCvGmailUrl(cleanInput);
     setActiveChannel('whatsapp');
     setRedirectUrl(wa);
     setMailtoUrl(mail);
@@ -129,9 +130,9 @@ export function QuickSendCvWidget({
     const cleanInput = validateAndBuildInput();
     if (!cleanInput) return;
 
-    const wa = buildSendCvWhatsAppUrl(cleanInput);
-    const mail = buildSendCvMailtoUrl(cleanInput);
-    const gmail = buildSendCvGmailUrl(cleanInput);
+    const wa = buildCvWhatsAppUrl(cleanInput);
+    const mail = buildCvMailtoUrl(cleanInput);
+    const gmail = buildCvGmailUrl(cleanInput);
     setActiveChannel('email');
     setRedirectUrl(wa);
     setMailtoUrl(mail);
@@ -146,8 +147,8 @@ export function QuickSendCvWidget({
     industry: industry || defaultIndustry || undefined,
     city: city.trim() || defaultCity || undefined,
   };
-  const instantWaHref = buildSendCvWhatsAppUrl(instantContext);
-  const instantMailHref = buildSendCvMailtoUrl(instantContext);
+  const instantWaHref = buildCvWhatsAppUrl(instantContext);
+  const instantMailHref = buildCvMailtoUrl(instantContext);
 
   return (
     <div
@@ -366,7 +367,7 @@ export function QuickSendCvWidget({
           </button>
 
           <a
-            href={SITE_CONFIG.primaryCallHref}
+            href={primaryCallHref}
             className="ldr-pill-btn variant-call is-compact"
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -405,7 +406,7 @@ export function QuickSendCvWidget({
               href={instantMailHref}
               style={{ color: '#93C5FD', fontWeight: 700, textDecoration: 'underline' }}
             >
-              Email CV ({SITE_CONFIG.email})
+              Email CV ({settings.email})
             </a>
           </span>
           <span>
@@ -467,7 +468,7 @@ export function QuickSendCvWidget({
                   rel="noopener noreferrer"
                   style={{ color: '#25D366', fontWeight: 800, textDecoration: 'underline' }}
                 >
-                  WhatsApp ({SITE_CONFIG.primaryCallDisplay}) →
+                  WhatsApp ({settings.whatsappNumber || settings.primaryPhone}) →
                 </a>
               )}
               {mailtoUrl && (
@@ -475,7 +476,7 @@ export function QuickSendCvWidget({
                   href={mailtoUrl}
                   style={{ color: '#93C5FD', fontWeight: 800, textDecoration: 'underline' }}
                 >
-                  Open Email App ({SITE_CONFIG.email}) →
+                  Open Email App ({settings.email}) →
                 </a>
               )}
               {gmailUrl && (

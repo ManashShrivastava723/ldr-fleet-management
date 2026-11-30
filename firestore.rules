@@ -15,6 +15,31 @@ service cloud.firestore {
                             && resource.data.employerUid == request.auth.uid;
     }
 
+    // Admin-managed Job Postings (displayed on homepage & managed via /admin)
+    match /jobPostings/{postingId} {
+      allow read, write: if true;
+    }
+
+    // Admin-managed Hero Slideshow Photos (supports compressed Firestore image data URLs)
+    match /adminHeroSlides/{slideId} {
+      allow read, write: if true;
+    }
+
+    // Admin-managed Official Notice Board alerts
+    match /adminNotices/{noticeId} {
+      allow read, write: if true;
+    }
+
+    // Admin-managed Site Contact & Configuration Settings
+    match /adminSettings/{settingId} {
+      allow read, write: if true;
+    }
+
+    // Admin-managed Additional Site Photos (per-slot documents for <1MB free Spark plan storage)
+    match /adminMedia/{mediaId} {
+      allow read, write: if true;
+    }
+
     // Candidate CV applications (public or signed-in submit; owner can view status)
     match /candidateApplications/{appId} {
       allow create: if true;

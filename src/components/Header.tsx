@@ -14,20 +14,17 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { POLICY_DOCUMENTS } from '../data/policies';
-import {
-  SITE_CONFIG,
-  buildSendCvMailtoUrl,
-  buildSendCvWhatsAppUrl,
-} from '../data/siteConfig';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<'portals' | 'policies' | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
+  const { settings, primaryCallHref, buildCvWhatsAppUrl, buildCvMailtoUrl } = useSiteSettings();
 
-  const sendCvUrl = buildSendCvWhatsAppUrl();
-  const sendCvEmailUrl = buildSendCvMailtoUrl();
+  const sendCvUrl = buildCvWhatsAppUrl();
+  const sendCvEmailUrl = buildCvMailtoUrl();
 
   const closeDrawer = () => setDrawerOpen(false);
   const closeMenus = () => setOpenDropdown(null);
@@ -63,12 +60,12 @@ export function Header() {
         <div className="ldr-fluid-container ldr-top-bar-inner">
           <div className="ldr-top-left">
             <span className="ldr-top-badge">ISO 9001:2015 Certified • Pan-India</span>
-            <span>{SITE_CONFIG.subtitleStrip}</span>
+            <span>{settings.topStripText}</span>
           </div>
           <div className="ldr-top-right">
             <a href={sendCvEmailUrl} className="ldr-top-email" title="Send CV via Email">
               <Mail size={14} color="#D4AF4A" />
-              <span>{SITE_CONFIG.email}</span>
+              <span>{settings.email}</span>
             </a>
             <a
               href={sendCvUrl}
@@ -243,9 +240,9 @@ export function Header() {
             </a>
 
             <a
-              href={SITE_CONFIG.primaryCallHref}
+              href={primaryCallHref}
               className="ldr-pill-btn variant-call is-compact"
-              title={`Call ${SITE_CONFIG.primaryCallDisplay}`}
+              title={`Call ${settings.primaryPhone}`}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <PhoneCall size={14} />
@@ -337,13 +334,13 @@ export function Header() {
                 </span>
               </a>
               <a
-                href={SITE_CONFIG.primaryCallHref}
+                href={primaryCallHref}
                 className="ldr-pill-btn variant-call"
                 onClick={closeDrawer}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                   <PhoneCall size={15} />
-                  <span>Call {SITE_CONFIG.primaryCallDisplay}</span>
+                  <span>Call {settings.primaryPhone}</span>
                 </span>
                 <span className="ldr-pill-circle">
                   <PhoneCall size={15} />

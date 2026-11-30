@@ -9,15 +9,19 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { POLICY_DOCUMENTS } from '../data/policies';
-import {
-  SITE_CONFIG,
-  buildSendCvMailtoUrl,
-  buildSendCvWhatsAppUrl,
-} from '../data/siteConfig';
+import { SITE_CONFIG } from '../data/siteConfig';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export function Footer() {
-  const sendCvHref = buildSendCvWhatsAppUrl();
-  const sendCvEmailHref = buildSendCvMailtoUrl();
+  const {
+    settings,
+    primaryCallHref,
+    phones,
+    buildCvWhatsAppUrl,
+    buildCvMailtoUrl,
+  } = useSiteSettings();
+  const sendCvHref = buildCvWhatsAppUrl();
+  const sendCvEmailHref = buildCvMailtoUrl();
 
   return (
     <footer className="ldr-footer">
@@ -55,10 +59,10 @@ export function Footer() {
                 </span>
               </a>
               <a
-                href={SITE_CONFIG.primaryCallHref}
+                href={primaryCallHref}
                 className="ldr-pill-btn variant-call is-compact"
               >
-                <span>Call {SITE_CONFIG.primaryCallDisplay}</span>
+                <span>Call {settings.primaryPhone}</span>
                 <span className="ldr-pill-circle">
                   <PhoneCall size={14} />
                 </span>
@@ -96,6 +100,9 @@ export function Footer() {
               <li>
                 <Link to="/employer-login">Employer Login</Link>
               </li>
+              <li>
+                <Link to="/admin">Admin Panel</Link>
+              </li>
             </ul>
           </div>
 
@@ -119,7 +126,7 @@ export function Footer() {
                   <strong style={{ color: '#FFFFFF', display: 'block', fontSize: 13 }}>
                     {SITE_CONFIG.offices.headOffice.badge}
                   </strong>
-                  <span>{SITE_CONFIG.offices.headOffice.address}</span>
+                  <span>{settings.headOfficeAddress}</span>
                 </div>
               </div>
 
@@ -129,16 +136,16 @@ export function Footer() {
                   <strong style={{ color: '#FFFFFF', display: 'block', fontSize: 13 }}>
                     {SITE_CONFIG.offices.branchOffice.badge}
                   </strong>
-                  <span>{SITE_CONFIG.offices.branchOffice.address}</span>
+                  <span>{settings.branchOfficeAddress}</span>
                 </div>
               </div>
 
               <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                 <PhoneCall size={17} color="#D4AF4A" style={{ flexShrink: 0, marginTop: 3 }} />
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
-                  {SITE_CONFIG.phones.map((p) => (
+                  {phones.map((p) => (
                     <a
-                      key={p.raw}
+                      key={p.raw + p.display}
                       href={p.telHref}
                       style={{ color: '#FFFFFF', fontWeight: 700 }}
                     >
@@ -156,14 +163,14 @@ export function Footer() {
                   rel="noopener noreferrer"
                   style={{ color: '#25D366', fontWeight: 700 }}
                 >
-                  WhatsApp CV Desk: {SITE_CONFIG.primaryCallDisplay}
+                  WhatsApp CV Desk: {settings.whatsappNumber || settings.primaryPhone}
                 </a>
               </div>
 
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <Mail size={17} color="#93C5FD" style={{ flexShrink: 0 }} />
                 <a href={sendCvEmailHref} style={{ wordBreak: 'break-word', color: '#93C5FD', fontWeight: 700 }}>
-                  Email CV Desk: {SITE_CONFIG.email}
+                  Email CV Desk: {settings.email}
                 </a>
               </div>
             </div>
@@ -195,7 +202,7 @@ export function Footer() {
             <span>Recruitment Disclaimer, Statutory Credentials &amp; Anti-Fraud Notice</span>
           </div>
           <p style={{ marginBottom: 6, color: '#FFFFFF', fontWeight: 600 }}>
-            {SITE_CONFIG.govDisclaimer}
+            {settings.govDisclaimer}
           </p>
           <p style={{ marginBottom: 6, fontSize: 13, color: 'var(--gold)' }}>
             Registered Proprietorship: {SITE_CONFIG.registrations.tradeName} • GSTIN:{' '}
@@ -205,7 +212,7 @@ export function Footer() {
             {SITE_CONFIG.registrations.isoCertificateNo}
           </p>
           <p style={{ marginBottom: 0, fontSize: 13 }}>
-            {SITE_CONFIG.antiFraudShortNotice}{' '}
+            {settings.antiFraudShortNotice}{' '}
             <Link
               to="/recruitment-disclaimer"
               style={{ color: 'var(--gold)', fontWeight: 700, textDecoration: 'underline' }}

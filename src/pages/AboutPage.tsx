@@ -8,8 +8,10 @@ import {
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { SCREENING_PILLARS } from '../data/processAndQuality';
 import { SITE_CONFIG } from '../data/siteConfig';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 export function AboutPage() {
+  const { settings, media } = useSiteSettings();
   return (
     <>
       <PageBreadcrumb
@@ -50,13 +52,13 @@ export function AboutPage() {
 
             <div className="ldr-about-media">
               <img
-                src="/images/hero-team-meeting.jpg"
-                alt="LDR Fleet Management Team Planning and Screening Consultation"
+                src={media.aboutMain.url}
+                alt={media.aboutMain.alt}
                 className="ldr-about-img-main"
               />
               <img
-                src="/images/hero-office-entrance.jpg"
-                alt="LDR Fleet Management Corporate Entrance"
+                src={media.aboutSub.url}
+                alt={media.aboutSub.alt}
                 className="ldr-about-img-sub"
               />
               <div className="ldr-experience-box">
@@ -283,7 +285,7 @@ export function AboutPage() {
                 </h3>
               </div>
               <p style={{ fontSize: 14.5, marginBottom: 14 }}>
-                {SITE_CONFIG.offices.headOffice.address}
+                {settings.headOfficeAddress}
               </p>
               <PillRouteButton to="/contact" label="Contact Head Office" compact={true} />
             </div>
@@ -296,7 +298,7 @@ export function AboutPage() {
                 </h3>
               </div>
               <p style={{ fontSize: 14.5, marginBottom: 14 }}>
-                {SITE_CONFIG.offices.branchOffice.address}
+                {settings.branchOfficeAddress}
               </p>
               <PillRouteButton to="/services" label="View Our 8 Solutions" compact={true} />
             </div>

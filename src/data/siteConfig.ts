@@ -136,11 +136,30 @@ export interface SendCvContactInput {
   notes?: string;
 }
 
+export interface ContactOverride {
+  whatsappDigits?: string;
+  email?: string;
+}
+
+export function normalizeWhatsAppDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return SITE_CONFIG.primaryWhatsAppDigits;
+  if (digits.length === 10) return `91${digits}`;
+  return digits;
+}
+
+export function normalizeTelHref(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return SITE_CONFIG.primaryCallHref;
+  if (digits.length === 10) return `tel:+91${digits}`;
+  return `tel:+${digits}`;
+}
+
 export function buildWhatsAppUrl(
   message: string,
   digits = SITE_CONFIG.primaryWhatsAppDigits,
 ): string {
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${normalizeWhatsAppDigits(digits)}?text=${encodeURIComponent(message)}`;
 }
 
 function buildSendCvSummaryLines(
@@ -184,11 +203,21 @@ function buildSendCvSummaryLines(
   return lines;
 }
 
-export function buildSendCvWhatsAppUrl(input: SendCvContactInput = {}): string {
-  return buildWhatsAppUrl(buildSendCvSummaryLines(input, 'WhatsApp chat').join('\n'));
+export function buildSendCvWhatsAppUrl(
+  input: SendCvContactInput = {},
+  contact?: ContactOverride,
+): string {
+  return buildWhatsAppUrl(
+    buildSendCvSummaryLines(input, 'WhatsApp chat').join('\n'),
+    contact?.whatsappDigits ?? SITE_CONFIG.primaryWhatsAppDigits,
+  );
 }
 
-export function buildSendCvMailtoUrl(input: SendCvContactInput = {}): string {
+export function buildSendCvMailtoUrl(
+  input: SendCvContactInput = {},
+  contact?: ContactOverride,
+): string {
+  const targetEmail = contact?.email?.trim() || SITE_CONFIG.email;
   const subjectParts = ['CV / Resume Submission'];
   if (input.role) subjectParts.push(input.role);
   if (input.candidateName) subjectParts.push(input.candidateName);
@@ -198,10 +227,14 @@ export function buildSendCvMailtoUrl(input: SendCvContactInput = {}): string {
   const subject = subjectParts.join(' — ');
   const body = buildSendCvSummaryLines(input, 'email').join('\n');
 
-  return `mailto:${SITE_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-export function buildSendCvGmailUrl(input: SendCvContactInput = {}): string {
+export function buildSendCvGmailUrl(
+  input: SendCvContactInput = {},
+  contact?: ContactOverride,
+): string {
+  const targetEmail = contact?.email?.trim() || SITE_CONFIG.email;
   const subjectParts = ['CV / Resume Submission'];
   if (input.role) subjectParts.push(input.role);
   if (input.candidateName) subjectParts.push(input.candidateName);
@@ -212,7 +245,7 @@ export function buildSendCvGmailUrl(input: SendCvContactInput = {}): string {
   const body = buildSendCvSummaryLines(input, 'email').join('\n');
 
   return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-    SITE_CONFIG.email,
+    targetEmail,
   )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -226,7 +259,10 @@ export interface EmployerWhatsAppInput {
   requirement?: string;
 }
 
-export function buildEmployerWhatsAppUrl(input: EmployerWhatsAppInput = {}): string {
+export function buildEmployerWhatsAppUrl(
+  input: EmployerWhatsAppInput = {},
+  contact?: ContactOverride,
+): string {
   const lines = [
     'Hello LDR Fleet Management Recruitment Desk,',
     'We are looking to hire / source workforce for our organization.',
@@ -243,10 +279,17 @@ export function buildEmployerWhatsAppUrl(input: EmployerWhatsAppInput = {}): str
   lines.push('');
   lines.push('Please connect with us to discuss staffing requirements.');
 
-  return buildWhatsAppUrl(lines.join('\n'));
+  return buildWhatsAppUrl(
+    lines.join('\n'),
+    contact?.whatsappDigits ?? SITE_CONFIG.primaryWhatsAppDigits,
+  );
 }
 
-export function buildEmployerMailtoUrl(input: EmployerWhatsAppInput = {}): string {
+export function buildEmployerMailtoUrl(
+  input: EmployerWhatsAppInput = {},
+  contact?: ContactOverride,
+): string {
+  const targetEmail = contact?.email?.trim() || SITE_CONFIG.email;
   const subject = `Workforce Staffing Mandate — ${
     input.companyName || 'Corporate Inquiry'
   } | ${SITE_CONFIG.companyName}`;
@@ -264,16 +307,22 @@ export function buildEmployerMailtoUrl(input: EmployerWhatsAppInput = {}): strin
   lines.push('');
   lines.push('Please connect with us at your earliest convenience.');
 
-  return `mailto:${SITE_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+  return `mailto:${targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
     lines.join('\n'),
   )}`;
 }
 
-export function buildGeneralWhatsAppUrl(topic?: string): string {
+export function buildGeneralWhatsAppUrl(
+  topic?: string,
+  contact?: ContactOverride,
+): string {
   const msg = topic
     ? `Hello LDR Fleet Management Team, I would like to inquire regarding ${topic}. Please share details.`
     : 'Hello LDR Fleet Management Team, I would like to connect regarding recruitment services and career opportunities.';
-  return buildWhatsAppUrl(msg);
+  return buildWhatsAppUrl(
+    msg,
+    contact?.whatsappDigits ?? SITE_CONFIG.primaryWhatsAppDigits,
+  );
 }
 
 export function isNonBlank(value: string, minLength = 2): boolean {

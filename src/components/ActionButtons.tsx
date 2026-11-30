@@ -1,13 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Mail, MessageCircle, PhoneCall, Send } from 'lucide-react';
-import {
-  SITE_CONFIG,
-  buildSendCvMailtoUrl,
-  buildSendCvWhatsAppUrl,
-  buildWhatsAppUrl,
-  type SendCvContactInput,
-} from '../data/siteConfig';
+import { useSiteSettings } from '../hooks/useSiteSettings';
+import type { SendCvContactInput } from '../data/siteConfig';
 
 interface BaseBtnProps {
   label?: string;
@@ -22,7 +17,8 @@ export function SendCvWhatsAppButton({
   className = '',
   cvContext,
 }: BaseBtnProps & { cvContext?: SendCvContactInput }) {
-  const href = buildSendCvWhatsAppUrl(cvContext);
+  const { buildCvWhatsAppUrl } = useSiteSettings();
+  const href = buildCvWhatsAppUrl(cvContext);
   return (
     <a
       href={href}
@@ -47,7 +43,8 @@ export function SendCvEmailButton({
   className = '',
   cvContext,
 }: BaseBtnProps & { cvContext?: SendCvContactInput }) {
-  const href = buildSendCvMailtoUrl(cvContext);
+  const { buildCvMailtoUrl } = useSiteSettings();
+  const href = buildCvMailtoUrl(cvContext);
   return (
     <a
       href={href}
@@ -74,7 +71,8 @@ export function WhatsAppDirectButton({
   message?: string;
   variant?: 'whatsapp' | 'gold';
 }) {
-  const href = buildWhatsAppUrl(
+  const { buildRawWhatsAppUrl } = useSiteSettings();
+  const href = buildRawWhatsAppUrl(
     message ??
       'Hello LDR Fleet Management Team, I would like to connect regarding hiring / career support.',
   );
@@ -99,8 +97,8 @@ export function WhatsAppDirectButton({
 }
 
 export function CallNowButton({
-  label = `Call ${SITE_CONFIG.primaryCallDisplay}`,
-  href = SITE_CONFIG.primaryCallHref,
+  label,
+  href,
   compact = false,
   variant = 'call',
   className = '',
@@ -108,6 +106,9 @@ export function CallNowButton({
   href?: string;
   variant?: 'call' | 'gold' | 'outline-light';
 }) {
+  const { settings, primaryCallHref } = useSiteSettings();
+  const resolvedLabel = label ?? `Call ${settings.primaryPhone}`;
+  const resolvedHref = href ?? primaryCallHref;
   const variantClass =
     variant === 'gold'
       ? 'variant-gold'
@@ -116,12 +117,12 @@ export function CallNowButton({
         : 'variant-call';
   return (
     <a
-      href={href}
+      href={resolvedHref}
       className={`ldr-pill-btn ${variantClass} ${compact ? 'is-compact' : ''} ${className}`}
     >
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
         <PhoneCall size={compact ? 14 : 15} />
-        <span>{label}</span>
+        <span>{resolvedLabel}</span>
       </span>
       <span className="ldr-pill-circle">
         <PhoneCall size={compact ? 14 : 16} />

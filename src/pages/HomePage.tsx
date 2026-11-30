@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
+  BellRing,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -12,6 +13,8 @@ import {
   Cpu,
   FileBadge2,
   FileCheck2,
+  GraduationCap,
+  IndianRupee,
   Landmark,
   Mail,
   MapPin,
@@ -45,48 +48,23 @@ import {
 import { SERVICES_LIST, type ServiceItem } from '../data/services';
 import {
   SITE_CONFIG,
-  buildEmployerMailtoUrl,
-  buildEmployerWhatsAppUrl,
-  buildGeneralWhatsAppUrl,
-  buildSendCvMailtoUrl,
-  buildSendCvWhatsAppUrl,
+  buildWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
+  normalizeTelHref,
+  normalizeWhatsAppDigits,
 } from '../data/siteConfig';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 import { saveEmployerMandate } from '../lib/ldrBackend';
-
-const HERO_SLIDES = [
-  {
-    id: 'slide-1',
-    image: '/images/hero-office-lounge.jpg',
-    objectPosition: 'center 42%',
-    alt: 'LDR Fleet Management Official Office and Reception Lounge',
-  },
-  {
-    id: 'slide-2',
-    image: '/images/hero-workforce-team.jpg',
-    objectPosition: 'center 15%',
-    alt: 'LDR Fleet Management Diverse Workforce Across Fleet, Technical and Corporate Roles',
-  },
-  {
-    id: 'slide-3',
-    image: '/images/hero-team-meeting.jpg',
-    objectPosition: 'center 52%',
-    alt: 'LDR Fleet Management Recruitment Team Meeting and Screening Session',
-  },
-  {
-    id: 'slide-4',
-    image: '/images/hero-office-entrance.jpg',
-    objectPosition: 'center 24%',
-    alt: 'LDR Fleet Management Corporate Entrance — Drive, Manage, Grow',
-  },
-  {
-    id: 'slide-5',
-    image: '/images/hero-aviation-fleet.jpg',
-    objectPosition: 'center center',
-    alt: 'LDR Fleet Management Pan-India Operations and Aviation Mobility Reach',
-  },
-];
+import {
+  DEFAULT_HERO_SLIDES,
+  fetchActiveJobPostings,
+  fetchActiveNotices,
+  fetchActiveHeroSlides,
+  type AdminNotice,
+  type HeroSlide,
+  type JobPosting,
+} from '../lib/adminBackend';
 
 function ServiceIcon({ name }: { name: ServiceItem['iconName'] }) {
   switch (name) {
@@ -110,8 +88,37 @@ function ServiceIcon({ name }: { name: ServiceItem['iconName'] }) {
 }
 
 export function HomePage() {
+  const {
+    settings,
+    media,
+    primaryCallHref,
+    phones,
+    buildCvWhatsAppUrl,
+    buildCvMailtoUrl,
+    buildEmployerWaUrl,
+    buildEmployerMailUrl,
+    buildGeneralWaUrl,
+  } = useSiteSettings();
+
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(DEFAULT_HERO_SLIDES);
   const [activeSlide, setActiveSlide] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const [notices, setNotices] = useState<AdminNotice[]>([]);
+  const [activeJobs, setActiveJobs] = useState<JobPosting[]>([]);
+  const [jobIndustryFilter, setJobIndustryFilter] = useState('ALL');
+
+  // Load dynamic hero slides, notices, and active job postings from Firestore
+  useEffect(() => {
+    void fetchActiveHeroSlides().then((slides) => {
+      setHeroSlides(slides);
+      setActiveSlide(0);
+    });
+    void fetchActiveJobPostings().then(setActiveJobs);
+  }, []);
+
+  useEffect(() => {
+    void fetchActiveNotices(settings).then(setNotices);
+  }, [settings]);
 
   // Quick Employer Mandate-to-WhatsApp state
   const [empCompany, setEmpCompany] = useState('');
@@ -126,12 +133,22 @@ export function HomePage() {
   const [empSavedNote, setEmpSavedNote] = useState('');
 
   useEffect(() => {
-    if (isHeroPaused) return;
+    if (isHeroPaused || heroSlides.length <= 1) return;
     const timer = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 5500);
+      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+    }, settings.slideIntervalMs || 5500);
     return () => window.clearInterval(timer);
-  }, [isHeroPaused]);
+  }, [isHeroPaused, heroSlides.length, settings.slideIntervalMs]);
+
+  const jobIndustries = useMemo(() => {
+    const unique = Array.from(new Set(activeJobs.map((j) => j.industry).filter(Boolean)));
+    return unique;
+  }, [activeJobs]);
+
+  const displayedJobs = useMemo(() => {
+    if (jobIndustryFilter === 'ALL') return activeJobs;
+    return activeJobs.filter((j) => j.industry === jobIndustryFilter);
+  }, [activeJobs, jobIndustryFilter]);
 
   function handleEmployerSubmit(e: FormEvent) {
     e.preventDefault();
@@ -164,8 +181,8 @@ export function HomePage() {
       headcount: empHeadcount.trim() || undefined,
     };
 
-    const url = buildEmployerWhatsAppUrl(mandateInput);
-    const mailUrl = buildEmployerMailtoUrl(mandateInput);
+    const url = buildEmployerWaUrl(mandateInput);
+    const mailUrl = buildEmployerMailUrl(mandateInput);
     setEmpWaLink(url);
     setEmpMailLink(mailUrl);
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -177,6 +194,8 @@ export function HomePage() {
     });
   }
 
+  const safeActiveSlide = heroSlides.length > 0 ? activeSlide % heroSlides.length : 0;
+
   return (
     <>
       {/* 1A. FULL-WIDTH TOP AUTO-SLIDESHOW HERO (NO BORDER, NO PHOTO COUNTER) */}
@@ -187,11 +206,11 @@ export function HomePage() {
         onMouseEnter={() => setIsHeroPaused(true)}
         onMouseLeave={() => setIsHeroPaused(false)}
       >
-        {HERO_SLIDES.map((slide, idx) => (
+        {heroSlides.map((slide, idx) => (
           <div
             key={slide.id}
-            className={`ldr-hero-banner-slide ${activeSlide === idx ? 'is-active' : ''}`}
-            aria-hidden={activeSlide !== idx}
+            className={`ldr-hero-banner-slide ${safeActiveSlide === idx ? 'is-active' : ''}`}
+            aria-hidden={safeActiveSlide !== idx}
           >
             <img
               src={slide.image}
@@ -207,7 +226,7 @@ export function HomePage() {
           className="ldr-hero-nav-btn is-prev"
           aria-label="Previous Slide"
           onClick={() =>
-            setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
+            setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
           }
         >
           <ChevronLeft size={22} />
@@ -216,25 +235,97 @@ export function HomePage() {
           type="button"
           className="ldr-hero-nav-btn is-next"
           aria-label="Next Slide"
-          onClick={() => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
+          onClick={() => setActiveSlide((prev) => (prev + 1) % heroSlides.length)}
         >
           <ChevronRight size={22} />
         </button>
 
         <div className="ldr-hero-controls">
-          {HERO_SLIDES.map((s, index) => (
+          {heroSlides.map((s, index) => (
             <button
               key={s.id}
               type="button"
               aria-label={`Show Hero Slide ${index + 1}`}
-              className={`ldr-hero-dot ${activeSlide === index ? 'active' : ''}`}
+              className={`ldr-hero-dot ${safeActiveSlide === index ? 'active' : ''}`}
               onClick={() => setActiveSlide(index)}
             />
           ))}
         </div>
       </section>
 
-      {/* 1B. LET'S BUILD A STRONGER WORKFORCE TOGETHER — POWERFUL ACTION BAR */}
+      {/* 1B. OFFICIAL NOTICE BOARD — Directly Below Hero Auto-Slideshow */}
+      {notices.length > 0 && (
+        <section className="ldr-notice-section" id="notice-board" aria-label="Official Notice Board">
+          <div className="ldr-notice-ticker-bar">
+            <div className="ldr-notice-label">
+              <span className="ldr-notice-pulse" />
+              <BellRing size={14} />
+              <span>NOTICE BOARD</span>
+            </div>
+            <div className="ldr-notice-track-wrap">
+              <div className="ldr-notice-track">
+                {notices.concat(notices).map((notice, idx) => (
+                  <div key={`${notice.id}-ticker-${idx}`} className="ldr-notice-item">
+                    <span className={`ldr-notice-type-badge is-${notice.type.toLowerCase()}`}>
+                      {notice.type.toUpperCase()}
+                    </span>
+                    <span className="ldr-notice-title">{notice.title}</span>
+                    {notice.contactPhone && (
+                      <span className="ldr-notice-phone-inline">• {notice.contactPhone}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="ldr-container">
+            <div className="ldr-notice-cards-grid">
+              {notices.map((notice) => {
+                const phoneText = notice.contactPhone || settings.primaryPhone;
+                const callUrl = normalizeTelHref(phoneText);
+                const waUrl = buildWhatsAppUrl(
+                  `Hello LDR Fleet Management, I saw the notice "${notice.title}" and would like more details.`,
+                  normalizeWhatsAppDigits(phoneText),
+                );
+                return (
+                  <article
+                    key={notice.id}
+                    className={`ldr-notice-card is-${notice.type.toLowerCase()}`}
+                  >
+                    <div className="ldr-notice-card-head">
+                      <span className={`ldr-notice-type-badge is-${notice.type.toLowerCase()}`}>
+                        {notice.type.toUpperCase()}
+                      </span>
+                      <span className="ldr-notice-card-title">{notice.title}</span>
+                    </div>
+                    {notice.body && (
+                      <p className="ldr-notice-card-body">{notice.body}</p>
+                    )}
+                    <div className="ldr-notice-card-actions">
+                      <a href={callUrl} className="ldr-notice-action is-call">
+                        <PhoneCall size={13} />
+                        <span>{phoneText}</span>
+                      </a>
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ldr-notice-action is-wa"
+                      >
+                        <MessageCircle size={13} />
+                        <span>{notice.ctaLabel || 'WhatsApp'}</span>
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 1C. LET'S BUILD A STRONGER WORKFORCE TOGETHER — POWERFUL ACTION BAR */}
       <section className="ldr-hero-cta-band">
         <div className="ldr-container">
           <div className="ldr-hero-cta-inner">
@@ -242,17 +333,16 @@ export function HomePage() {
               ISO 9001:2015 Certified • GST &amp; MSME Registered • Pan-India Reach
             </span>
             <h1 className="ldr-hero-cta-title">
-              Let&apos;s Build a Stronger Workforce Together
+              {settings.heroTitle}
             </h1>
             <p className="ldr-hero-cta-subtitle">
-              {SITE_CONFIG.strongerWorkforceBanner.subtitle}{' '}
-              {SITE_CONFIG.coverSummary} Connect directly via WhatsApp, Email,
-              or Call ({SITE_CONFIG.primaryCallDisplay}).
+              {settings.heroSubtitle} Connect directly via WhatsApp, Email,
+              or Call ({settings.primaryPhone}).
             </p>
 
             <div className="ldr-power-actions">
               <a
-                href={buildSendCvWhatsAppUrl()}
+                href={buildCvWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="ldr-power-btn is-whatsapp"
@@ -262,13 +352,13 @@ export function HomePage() {
                 </span>
                 <span className="ldr-power-btn-text">
                   <strong>Send CV to WhatsApp</strong>
-                  <span>Instant Chat • {SITE_CONFIG.primaryCallDisplay}</span>
+                  <span>Instant Chat • {settings.whatsappNumber || settings.primaryPhone}</span>
                 </span>
                 <ArrowRight size={18} className="ldr-power-btn-arrow" />
               </a>
 
               <a
-                href={buildSendCvMailtoUrl()}
+                href={buildCvMailtoUrl()}
                 className="ldr-power-btn is-email"
               >
                 <span className="ldr-power-btn-icon">
@@ -276,13 +366,13 @@ export function HomePage() {
                 </span>
                 <span className="ldr-power-btn-text">
                   <strong>Send CV via Email</strong>
-                  <span>{SITE_CONFIG.email}</span>
+                  <span>{settings.email}</span>
                 </span>
                 <ArrowRight size={18} className="ldr-power-btn-arrow" />
               </a>
 
               <a
-                href={SITE_CONFIG.primaryCallHref}
+                href={primaryCallHref}
                 className="ldr-power-btn is-call"
               >
                 <span className="ldr-power-btn-icon">
@@ -290,7 +380,7 @@ export function HomePage() {
                 </span>
                 <span className="ldr-power-btn-text">
                   <strong>Call Now</strong>
-                  <span>{SITE_CONFIG.primaryCallDisplay} • Direct Desk</span>
+                  <span>{settings.primaryPhone} • Direct Desk</span>
                 </span>
                 <ArrowRight size={18} className="ldr-power-btn-arrow" />
               </a>
@@ -300,6 +390,12 @@ export function HomePage() {
               <span className="ldr-hero-highlight-item">14+ Industry Verticals</span>
               <span className="ldr-hero-highlight-item">Private &amp; Bulk Hiring</span>
               <span className="ldr-hero-highlight-item">Selected Gov-Sector Job Info</span>
+              {activeJobs.length > 0 && (
+                <a href="#job-openings" className="ldr-hero-highlight-link">
+                  <span>View {activeJobs.length} Live Opening{activeJobs.length > 1 ? 's' : ''}</span>
+                  <ArrowRight size={14} />
+                </a>
+              )}
               <Link to="/services" className="ldr-hero-highlight-link">
                 <span>Explore All 8 Solutions</span>
                 <ArrowRight size={14} />
@@ -308,6 +404,130 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 1D. LIVE JOB OPENINGS (POSTED VIA ADMIN PANEL) */}
+      {activeJobs.length > 0 && (
+        <section className="ldr-section-band" id="job-openings">
+          <div className="ldr-container">
+            <div className="ldr-section-head is-center">
+              <span className="ldr-eyebrow">Active Recruitment Mandates</span>
+              <h2 className="ldr-section-title">Current Job Openings</h2>
+              <div className="ldr-gold-rule" />
+              <p className="ldr-section-subtitle">
+                Apply directly via WhatsApp, Email, or phone with our recruitment coordinators.
+              </p>
+            </div>
+
+            {jobIndustries.length > 1 && (
+              <div className="ldr-jobs-filter-bar">
+                <button
+                  type="button"
+                  className={`ldr-filter-chip ${jobIndustryFilter === 'ALL' ? 'is-active' : ''}`}
+                  onClick={() => setJobIndustryFilter('ALL')}
+                >
+                  All Sectors ({activeJobs.length})
+                </button>
+                {jobIndustries.map((ind) => (
+                  <button
+                    key={ind}
+                    type="button"
+                    className={`ldr-filter-chip ${jobIndustryFilter === ind ? 'is-active' : ''}`}
+                    onClick={() => setJobIndustryFilter(ind)}
+                  >
+                    {ind}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="ldr-live-jobs-grid">
+              {displayedJobs.map((job) => {
+                const jobPhone = job.contactPhone || settings.primaryPhone;
+                const jobWaHref = buildWhatsAppUrl(
+                  `Hello LDR Fleet Management Team,\nI am interested in the opening: ${job.title}\nLocation: ${job.location}${job.industry ? `\nSector: ${job.industry}` : ''}\nPlease guide me on sending my CV and interview steps.`,
+                  normalizeWhatsAppDigits(job.contactPhone || settings.whatsappNumber),
+                );
+                const jobMailHref = buildCvMailtoUrl({
+                  role: job.title,
+                  city: job.location,
+                  industry: job.industry,
+                });
+                const jobTelHref = normalizeTelHref(jobPhone);
+
+                return (
+                  <article key={job.id} className={`ldr-job-card ${job.isUrgent ? 'is-urgent' : ''}`}>
+                    <div className="ldr-job-card-badges">
+                      {job.isUrgent && <span className="ldr-job-badge is-urgent">Urgent Hiring</span>}
+                      <span className="ldr-job-badge is-type">{job.type}</span>
+                      <span className="ldr-job-badge is-sector">{job.sectorCategory}</span>
+                    </div>
+
+                    <h3 className="ldr-job-card-title">{job.title}</h3>
+                    {job.industry && (
+                      <div className="ldr-job-card-industry">{job.industry}</div>
+                    )}
+
+                    <div className="ldr-job-meta-list">
+                      <span>
+                        <MapPin size={14} color="#D4AF4A" />
+                        <span>{job.location}</span>
+                      </span>
+                      {job.salaryRange && (
+                        <span>
+                          <IndianRupee size={14} color="#D4AF4A" />
+                          <span>{job.salaryRange}</span>
+                        </span>
+                      )}
+                      {job.experience && (
+                        <span>
+                          <Briefcase size={14} color="#D4AF4A" />
+                          <span>{job.experience}</span>
+                        </span>
+                      )}
+                      {job.qualification && (
+                        <span>
+                          <GraduationCap size={14} color="#D4AF4A" />
+                          <span>{job.qualification}</span>
+                        </span>
+                      )}
+                      {job.vacancies && (
+                        <span>
+                          <Users size={14} color="#D4AF4A" />
+                          <span>{job.vacancies}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {job.description && (
+                      <p className="ldr-job-card-desc">{job.description}</p>
+                    )}
+
+                    <div className="ldr-job-card-actions">
+                      <a
+                        href={jobWaHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ldr-pill-btn variant-whatsapp is-compact"
+                      >
+                        <MessageCircle size={14} />
+                        <span>Apply WhatsApp</span>
+                      </a>
+                      <a href={jobMailHref} className="ldr-pill-btn variant-email is-compact">
+                        <Mail size={14} />
+                        <span>Email CV</span>
+                      </a>
+                      <a href={jobTelHref} className="ldr-pill-btn variant-call is-compact">
+                        <PhoneCall size={14} />
+                        <span>Call</span>
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 2. RECRUITMENT & EMPLOYMENT SOLUTIONS (PDF PAGE 3) */}
       <section className="ldr-section">
@@ -350,7 +570,7 @@ export function HomePage() {
                     <ArrowRight size={15} color="#D4AF4A" />
                   </Link>
                   <a
-                    href={buildGeneralWhatsAppUrl(service.title)}
+                    href={buildGeneralWaUrl(service.title)}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
@@ -379,7 +599,7 @@ export function HomePage() {
             <div className="ldr-gold-rule" />
             <p className="ldr-section-subtitle">
               Fast, human-assisted coordination through our official WhatsApp,
-              direct Email ({SITE_CONFIG.email}), and recruitment phone line ({SITE_CONFIG.primaryCallDisplay}).
+              direct Email ({settings.email}), and recruitment phone line ({settings.primaryPhone}).
             </p>
           </div>
 
@@ -552,7 +772,7 @@ export function HomePage() {
                     </button>
 
                     <a
-                      href={buildEmployerMailtoUrl({
+                      href={buildEmployerMailUrl({
                         companyName: empCompany.trim() || undefined,
                         contactName: empName.trim() || undefined,
                         phone: empPhone.trim() || undefined,
@@ -572,12 +792,12 @@ export function HomePage() {
                     </a>
 
                     <a
-                      href={SITE_CONFIG.primaryCallHref}
+                      href={primaryCallHref}
                       className="ldr-pill-btn variant-call is-compact"
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                         <PhoneCall size={14} />
-                        <span>Call {SITE_CONFIG.primaryCallDisplay}</span>
+                        <span>Call {settings.primaryPhone}</span>
                       </span>
                       <span className="ldr-pill-circle">
                         <PhoneCall size={14} />
@@ -594,12 +814,12 @@ export function HomePage() {
                       Employer Agreement
                     </Link>
                     . Direct phone lines:{' '}
-                    {SITE_CONFIG.phones.map((p, idx) => (
-                      <span key={p.raw}>
+                    {phones.map((p, idx) => (
+                      <span key={p.raw + p.display}>
                         <a href={p.telHref} style={{ color: '#FFFFFF', fontWeight: 700 }}>
                           {p.display}
                         </a>
-                        {idx < SITE_CONFIG.phones.length - 1 ? ' • ' : ''}
+                        {idx < phones.length - 1 ? ' • ' : ''}
                       </span>
                     ))}
                   </div>
@@ -822,8 +1042,8 @@ export function HomePage() {
             }}
           >
             <img
-              src="/images/pan-india-heritage.jpg"
-              alt="Pan-India Recruitment Reach Across Major States and Cities"
+              src={media.panIndia.url}
+              alt={media.panIndia.alt}
               style={{
                 width: '100%',
                 maxHeight: 280,
@@ -914,7 +1134,7 @@ export function HomePage() {
           >
             <ShieldAlert size={18} color="#D4AF4A" style={{ flexShrink: 0 }} />
             <span>
-              <strong>Important Note:</strong> {SITE_CONFIG.govDisclaimer}
+              <strong>Important Note:</strong> {settings.govDisclaimer}
             </span>
           </div>
         </div>
@@ -1071,13 +1291,13 @@ export function HomePage() {
           <div className="ldr-about-split">
             <div className="ldr-about-media">
               <img
-                src="/images/hero-team-meeting.jpg"
-                alt="LDR Fleet Management Team Planning and Screening Session"
+                src={media.aboutMain.url}
+                alt={media.aboutMain.alt}
                 className="ldr-about-img-main"
               />
               <img
-                src="/images/hero-office-entrance.jpg"
-                alt="LDR Fleet Management Illuminated Corporate Entrance"
+                src={media.aboutSub.url}
+                alt={media.aboutSub.alt}
                 className="ldr-about-img-sub"
               />
               <div className="ldr-experience-box">
@@ -1147,8 +1367,8 @@ export function HomePage() {
           <div className="ldr-about-split">
             <div>
               <img
-                src="/images/hero-workforce-team.jpg"
-                alt="LDR Fleet Management Diverse Workforce Across Technical, Fleet and Corporate Sectors"
+                src={media.screening.url}
+                alt={media.screening.alt}
                 style={{
                   width: '100%',
                   borderRadius: '20px',
@@ -1259,15 +1479,15 @@ export function HomePage() {
                 </h2>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 15 }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Call Direct:</span>
-                  {SITE_CONFIG.phones.map((p, idx) => (
-                    <span key={p.raw}>
+                  {phones.map((p, idx) => (
+                    <span key={p.raw + p.display}>
                       <a
                         href={p.telHref}
                         style={{ color: '#FFFFFF', fontWeight: 800 }}
                       >
                         {p.display}
                       </a>
-                      {idx < SITE_CONFIG.phones.length - 1 ? ' • ' : ''}
+                      {idx < phones.length - 1 ? ' • ' : ''}
                     </span>
                   ))}
                 </div>

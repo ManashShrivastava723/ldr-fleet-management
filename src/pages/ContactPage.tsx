@@ -20,15 +20,16 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { QuickSendCvWidget } from '../components/QuickSendCvWidget';
 import {
   SITE_CONFIG,
-  buildWhatsAppUrl,
   hasValidPhoneDigits,
   isNonBlank,
 } from '../data/siteConfig';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 import { saveContactInquiry } from '../lib/ldrBackend';
 
 export function ContactPage() {
   const [searchParams] = useSearchParams();
   const initialCity = searchParams.get('city') ?? '';
+  const { settings, media, phones, buildRawWhatsAppUrl } = useSiteSettings();
 
   const [activeTab, setActiveTab] = useState<'candidate' | 'general'>('candidate');
   const [mapBranch, setMapBranch] = useState<'head' | 'branch'>('head');
@@ -51,7 +52,7 @@ export function ContactPage() {
       `Phone: ${inqPhone.trim() || '-'}`,
       `Message: ${inqMessage.trim() || '-'}`,
     ].join('\n');
-    return `mailto:${SITE_CONFIG.email}?subject=${encodeURIComponent(
+    return `mailto:${settings.email}?subject=${encodeURIComponent(
       subject,
     )}&body=${encodeURIComponent(body)}`;
   }
@@ -81,7 +82,7 @@ export function ContactPage() {
       `Phone: ${inqPhone.trim()}`,
       `Message: ${inqMessage.trim()}`,
     ].join('\n');
-    const url = buildWhatsAppUrl(text);
+    const url = buildRawWhatsAppUrl(text);
     setWaPreviewUrl(url);
     setMailtoPreviewUrl(buildInquiryMailto());
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -117,8 +118,8 @@ export function ContactPage() {
           <div className="ldr-about-split" style={{ marginBottom: 56 }}>
             <div>
               <img
-                src="/images/hero-office-lounge.jpg"
-                alt="LDR Fleet Management Official Office Reception"
+                src={media.contactOffice.url}
+                alt={media.contactOffice.alt}
                 style={{
                   width: '100%',
                   borderRadius: 18,
@@ -147,7 +148,7 @@ export function ContactPage() {
                     <strong style={{ color: '#FFFFFF', display: 'block' }}>
                       {SITE_CONFIG.offices.headOffice.badge}
                     </strong>
-                    <span>{SITE_CONFIG.offices.headOffice.address}</span>
+                    <span>{settings.headOfficeAddress}</span>
                   </div>
                 </div>
 
@@ -157,7 +158,7 @@ export function ContactPage() {
                     <strong style={{ color: '#FFFFFF', display: 'block' }}>
                       {SITE_CONFIG.offices.branchOffice.badge}
                     </strong>
-                    <span>{SITE_CONFIG.offices.branchOffice.address}</span>
+                    <span>{settings.branchOfficeAddress}</span>
                   </div>
                 </div>
 
@@ -168,9 +169,9 @@ export function ContactPage() {
                       Official Telephone, WhatsApp &amp; Helplines
                     </strong>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      {SITE_CONFIG.phones.map((p) => (
+                      {phones.map((p) => (
                         <a
-                          key={p.raw}
+                          key={p.raw + p.display}
                           href={p.telHref}
                           style={{ color: 'var(--gold)', fontWeight: 700, fontSize: 15 }}
                         >
@@ -183,8 +184,8 @@ export function ContactPage() {
 
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                   <Mail size={20} color="#D4AF4A" style={{ flexShrink: 0 }} />
-                  <a href={`mailto:${SITE_CONFIG.email}`} style={{ color: '#FFFFFF', fontWeight: 700 }}>
-                    {SITE_CONFIG.email}
+                  <a href={`mailto:${settings.email}`} style={{ color: '#FFFFFF', fontWeight: 700 }}>
+                    {settings.email}
                   </a>
                 </div>
 
@@ -433,7 +434,7 @@ export function ContactPage() {
                   Our Office Locations
                 </h2>
                 <p style={{ marginBottom: 0, fontSize: 14.5 }}>
-                  {activeOffice.address}
+                  {mapBranch === 'head' ? settings.headOfficeAddress : settings.branchOfficeAddress}
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

@@ -14,6 +14,7 @@ function resolvePageTitle(pathname: string): string {
   if (pathname === '/about') return `About Us | ${base}`;
   if (pathname === '/services') return `Recruitment & Employment Solutions | ${base}`;
   if (pathname === '/contact') return `Contact Us | ${base}`;
+  if (pathname === '/admin') return `Admin Panel | ${base}`;
   if (pathname === '/employee-login') return `Employee Login | ${base}`;
   if (pathname === '/employer-login' || pathname === '/employeer-login') {
     return `Employer Login | ${base}`;
@@ -35,10 +36,16 @@ function resolvePageTitle(pathname: string): string {
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
 
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+
   useEffect(() => {
     window.scrollTo(0, 0);
     document.title = resolvePageTitle(pathname);
   }, [pathname]);
+
+  if (isAdminRoute) {
+    return <>{children}</>;
+  }
 
   return (
     <div
