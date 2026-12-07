@@ -45,21 +45,29 @@ export interface CandidateApplicationRecord {
   id: string;
   userId: string | null;
   userEmail: string | null;
+  email?: string;
   candidateName: string;
   phone: string;
   city: string;
   industry: string;
   role: string;
   experience: string;
+  notes?: string;
+  channel?: string;
+  source?: string;
   jobId: string;
   status: string;
+  adminNotes?: string;
   createdAtMs: number;
+  updatedAtMs?: number;
+  updatedBy?: string;
 }
 
 export interface EmployerMandateRecord {
   id: string;
   userId: string | null;
   userEmail: string | null;
+  email?: string;
   companyName: string;
   contactName: string;
   phone: string;
@@ -67,8 +75,13 @@ export interface EmployerMandateRecord {
   sector: string;
   headcount: string;
   requirement: string;
+  channel?: string;
+  source?: string;
   status: string;
+  adminNotes?: string;
   createdAtMs: number;
+  updatedAtMs?: number;
+  updatedBy?: string;
 }
 
 export interface ContactInquiryRecord {
@@ -77,9 +90,16 @@ export interface ContactInquiryRecord {
   inquiryType: string;
   name: string;
   phone: string;
+  email?: string;
+  city?: string;
   message: string;
+  channel?: string;
+  source?: string;
   status: string;
+  adminNotes?: string;
   createdAtMs: number;
+  updatedAtMs?: number;
+  updatedBy?: string;
 }
 
 export interface SaveResult {
@@ -405,31 +425,50 @@ export async function saveCandidateApplication(
     candidateName: string;
     phone: string;
     city: string;
+    email?: string;
     industry?: string;
     role?: string;
     experience?: string;
+    notes?: string;
+    source?: string;
   },
-  channel: 'whatsapp' | 'email' = 'whatsapp',
+  channel: 'whatsapp' | 'email' | 'form' = 'whatsapp',
 ): Promise<SaveResult> {
   const currentUser = auth.currentUser;
+  const nowMs = Date.now();
+  const statusText =
+    channel === 'email'
+      ? 'Submitted (Email CV)'
+      : channel === 'form'
+        ? 'New Form Request'
+        : 'Submitted (WhatsApp CV)';
+  const sourceText =
+    input.source?.trim() ||
+    (channel === 'email'
+      ? 'web-quick-cv-email'
+      : channel === 'form'
+        ? 'web-quick-cv-form'
+        : 'web-quick-cv-whatsapp');
 
   try {
     const docRef = await addDoc(collection(db, 'candidateApplications'), {
       userId: currentUser?.uid ?? null,
       userEmail: currentUser?.email ?? null,
+      email: input.email?.trim() || currentUser?.email || '',
       candidateName: input.candidateName.trim(),
       phone: input.phone.trim(),
       city: input.city.trim(),
       industry: input.industry?.trim() || 'General',
-      role: input.role?.trim() || 'General Role Inquiry',
+      role: input.role?.trim() || 'General Role / Career Advice',
       experience: input.experience?.trim() || 'Not specified',
+      notes: input.notes?.trim() || '',
       jobId: 'DIRECT-CV',
-      status:
-        channel === 'email'
-          ? 'Redirected to Email to Send CV'
-          : 'Redirected to WhatsApp to Send CV',
-      source: channel === 'email' ? 'web-quick-cv-email' : 'web-quick-cv-whatsapp',
-      createdAtMs: Date.now(),
+      channel,
+      status: statusText,
+      source: sourceText,
+      adminNotes: '',
+      createdAtMs: nowMs,
+      updatedAtMs: nowMs,
       createdAt: serverTimestamp(),
     });
     return { saved: true, id: docRef.id };
@@ -452,34 +491,46 @@ export async function fetchMyCandidateApplications(
       id: d.id,
       userId: data.userId ? String(data.userId) : null,
       userEmail: data.userEmail ? String(data.userEmail) : null,
+      email: data.email ? String(data.email) : undefined,
       candidateName: String(data.candidateName ?? ''),
       phone: String(data.phone ?? ''),
       city: String(data.city ?? ''),
       industry: String(data.industry ?? 'General'),
       role: String(data.role ?? 'General Role Inquiry'),
       experience: String(data.experience ?? ''),
+      notes: data.notes ? String(data.notes) : undefined,
+      channel: data.channel ? String(data.channel) : undefined,
+      source: data.source ? String(data.source) : undefined,
       jobId: String(data.jobId ?? 'DIRECT-CV'),
       status: String(data.status ?? 'Submitted'),
+      adminNotes: data.adminNotes ? String(data.adminNotes) : undefined,
       createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
     };
   });
   return list.sort((a, b) => b.createdAtMs - a.createdAtMs);
 }
 
-export async function saveEmployerMandate(input: {
-  companyName: string;
-  contactName: string;
-  phone: string;
-  city: string;
-  sector?: string;
-  headcount?: string;
-  requirement?: string;
-}): Promise<SaveResult> {
+export async function saveEmployerMandate(
+  input: {
+    companyName: string;
+    contactName: string;
+    phone: string;
+    city: string;
+    email?: string;
+    sector?: string;
+    headcount?: string;
+    requirement?: string;
+    source?: string;
+  },
+  channel: 'whatsapp' | 'email' | 'form' = 'whatsapp',
+): Promise<SaveResult> {
   const currentUser = auth.currentUser;
+  const nowMs = Date.now();
   try {
     const docRef = await addDoc(collection(db, 'employerMandates'), {
       userId: currentUser?.uid ?? null,
       userEmail: currentUser?.email ?? null,
+      email: input.email?.trim() || currentUser?.email || '',
       companyName: input.companyName.trim(),
       contactName: input.contactName.trim(),
       phone: input.phone.trim(),
@@ -487,8 +538,12 @@ export async function saveEmployerMandate(input: {
       sector: input.sector?.trim() || 'General',
       headcount: input.headcount?.trim() || '',
       requirement: input.requirement?.trim() || '',
-      status: 'Pending Coordinator Review',
-      createdAtMs: Date.now(),
+      channel,
+      source: input.source?.trim() || `employer-form-${channel}`,
+      status: 'New',
+      adminNotes: '',
+      createdAtMs: nowMs,
+      updatedAtMs: nowMs,
       createdAt: serverTimestamp(),
     });
     return { saved: true, id: docRef.id };
@@ -511,6 +566,7 @@ export async function fetchMyEmployerMandates(
       id: d.id,
       userId: data.userId ? String(data.userId) : null,
       userEmail: data.userEmail ? String(data.userEmail) : null,
+      email: data.email ? String(data.email) : undefined,
       companyName: String(data.companyName ?? ''),
       contactName: String(data.contactName ?? ''),
       phone: String(data.phone ?? ''),
@@ -518,7 +574,10 @@ export async function fetchMyEmployerMandates(
       sector: String(data.sector ?? ''),
       headcount: String(data.headcount ?? ''),
       requirement: String(data.requirement ?? ''),
+      channel: data.channel ? String(data.channel) : undefined,
+      source: data.source ? String(data.source) : undefined,
       status: String(data.status ?? 'Pending'),
+      adminNotes: data.adminNotes ? String(data.adminNotes) : undefined,
       createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
     };
   });
@@ -529,17 +588,28 @@ export async function saveContactInquiry(input: {
   inquiryType: string;
   name: string;
   phone: string;
+  email?: string;
+  city?: string;
   message: string;
+  channel?: 'whatsapp' | 'email' | 'form';
+  source?: string;
 }): Promise<SaveResult> {
+  const nowMs = Date.now();
   try {
     const docRef = await addDoc(collection(db, 'contactInquiries'), {
       userId: auth.currentUser?.uid ?? null,
       inquiryType: input.inquiryType.trim(),
       name: input.name.trim(),
       phone: input.phone.trim(),
+      email: input.email?.trim() || auth.currentUser?.email || '',
+      city: input.city?.trim() || '',
       message: input.message.trim(),
+      channel: input.channel ?? 'form',
+      source: input.source?.trim() || 'contact-page',
       status: 'New',
-      createdAtMs: Date.now(),
+      adminNotes: '',
+      createdAtMs: nowMs,
+      updatedAtMs: nowMs,
       createdAt: serverTimestamp(),
     });
     return { saved: true, id: docRef.id };

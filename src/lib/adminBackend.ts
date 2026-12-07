@@ -1907,15 +1907,22 @@ export async function fetchAllPortalLeads(): Promise<{
           id: d.id,
           userId: data.userId ? String(data.userId) : null,
           userEmail: data.userEmail ? String(data.userEmail) : null,
+          email: data.email ? String(data.email) : data.userEmail ? String(data.userEmail) : '',
           candidateName: String(data.candidateName ?? ''),
           phone: String(data.phone ?? ''),
           city: String(data.city ?? ''),
           industry: String(data.industry ?? ''),
           role: String(data.role ?? ''),
           experience: String(data.experience ?? ''),
+          notes: data.notes ? String(data.notes) : '',
+          channel: data.channel ? String(data.channel) : '',
+          source: data.source ? String(data.source) : '',
           jobId: String(data.jobId ?? 'DIRECT-CV'),
-          status: String(data.status ?? ''),
+          status: String(data.status ?? 'New'),
+          adminNotes: data.adminNotes ? String(data.adminNotes) : '',
           createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
+          updatedAtMs: typeof data.updatedAtMs === 'number' ? data.updatedAtMs : 0,
+          updatedBy: data.updatedBy ? String(data.updatedBy) : '',
         };
       })
       .sort((a, b) => b.createdAtMs - a.createdAtMs);
@@ -1927,6 +1934,7 @@ export async function fetchAllPortalLeads(): Promise<{
           id: d.id,
           userId: data.userId ? String(data.userId) : null,
           userEmail: data.userEmail ? String(data.userEmail) : null,
+          email: data.email ? String(data.email) : data.userEmail ? String(data.userEmail) : '',
           companyName: String(data.companyName ?? ''),
           contactName: String(data.contactName ?? ''),
           phone: String(data.phone ?? ''),
@@ -1934,8 +1942,13 @@ export async function fetchAllPortalLeads(): Promise<{
           sector: String(data.sector ?? ''),
           headcount: String(data.headcount ?? ''),
           requirement: String(data.requirement ?? ''),
-          status: String(data.status ?? ''),
+          channel: data.channel ? String(data.channel) : '',
+          source: data.source ? String(data.source) : '',
+          status: String(data.status ?? 'New'),
+          adminNotes: data.adminNotes ? String(data.adminNotes) : '',
           createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
+          updatedAtMs: typeof data.updatedAtMs === 'number' ? data.updatedAtMs : 0,
+          updatedBy: data.updatedBy ? String(data.updatedBy) : '',
         };
       })
       .sort((a, b) => b.createdAtMs - a.createdAtMs);
@@ -1949,9 +1962,16 @@ export async function fetchAllPortalLeads(): Promise<{
           inquiryType: String(data.inquiryType ?? ''),
           name: String(data.name ?? ''),
           phone: String(data.phone ?? ''),
+          email: data.email ? String(data.email) : '',
+          city: data.city ? String(data.city) : '',
           message: String(data.message ?? ''),
+          channel: data.channel ? String(data.channel) : '',
+          source: data.source ? String(data.source) : '',
           status: String(data.status ?? 'New'),
+          adminNotes: data.adminNotes ? String(data.adminNotes) : '',
           createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
+          updatedAtMs: typeof data.updatedAtMs === 'number' ? data.updatedAtMs : 0,
+          updatedBy: data.updatedBy ? String(data.updatedBy) : '',
         };
       })
       .sort((a, b) => b.createdAtMs - a.createdAtMs);
@@ -1962,9 +1982,45 @@ export async function fetchAllPortalLeads(): Promise<{
   }
 }
 
+export type LeadCollectionName = 'candidateApplications' | 'employerMandates' | 'contactInquiries';
+
+export async function updatePortalLead(
+  collectionName: LeadCollectionName,
+  id: string,
+  patch: Record<string, unknown>,
+  updatedByLabel?: string,
+): Promise<void> {
+  const sanitizedPatch: Record<string, unknown> = {
+    ...patch,
+    updatedAtMs: Date.now(),
+    updatedAt: serverTimestamp(),
+  };
+  if (updatedByLabel) {
+    sanitizedPatch.updatedBy = updatedByLabel;
+  }
+  await updateDoc(doc(db, collectionName, id), sanitizedPatch as UpdateData<DocumentData>);
+}
+
 export async function deletePortalLead(
-  collectionName: 'candidateApplications' | 'employerMandates' | 'contactInquiries',
+  collectionName: LeadCollectionName,
   id: string,
 ): Promise<void> {
   await deleteDoc(doc(db, collectionName, id));
+}
+
+export async function bulkDeletePortalLeads(
+  items: { collectionName: LeadCollectionName; id: string }[],
+): Promise<number> {
+  if (items.length === 0) return 0;
+  let deleted = 0;
+  for (let i = 0; i < items.length; i += 400) {
+    const chunk = items.slice(i, i + 400);
+    const batch = writeBatch(db);
+    chunk.forEach((item) => {
+      batch.delete(doc(db, item.collectionName, item.id));
+    });
+    await batch.commit();
+    deleted += chunk.length;
+  }
+  return deleted;
 }

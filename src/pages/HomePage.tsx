@@ -166,8 +166,7 @@ export function HomePage() {
     return activeJobs.filter((j) => j.industry === jobIndustryFilter);
   }, [activeJobs, jobIndustryFilter]);
 
-  function handleEmployerSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submitEmployerMandate(channel: 'whatsapp' | 'email') {
     setEmpError('');
     setEmpSavedNote('');
 
@@ -195,19 +194,31 @@ export function HomePage() {
       city: empCity.trim(),
       sector: empSector || undefined,
       headcount: empHeadcount.trim() || undefined,
+      source: `home-employer-desk-${channel}`,
     };
 
     const url = buildEmployerWaUrl(mandateInput);
     const mailUrl = buildEmployerMailUrl(mandateInput);
     setEmpWaLink(url);
     setEmpMailLink(mailUrl);
-    window.open(url, '_blank', 'noopener,noreferrer');
 
-    void saveEmployerMandate(mandateInput).then((res) => {
-      if (res.saved) {
-        setEmpSavedNote('Mandate also saved to LDR Employer Portal.');
-      }
-    });
+    if (channel === 'whatsapp') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    const res = await saveEmployerMandate(mandateInput, channel);
+    if (res.saved) {
+      setEmpSavedNote('Mandate also saved to LDR Employer Portal & Admin Leads.');
+    }
+
+    if (channel === 'email') {
+      window.location.href = mailUrl;
+    }
+  }
+
+  function handleEmployerSubmit(e: FormEvent) {
+    e.preventDefault();
+    void submitEmployerMandate('whatsapp');
   }
 
   const safeActiveSlide = heroSlides.length > 0 ? activeSlide % heroSlides.length : 0;
@@ -431,6 +442,10 @@ export function HomePage() {
                   <ArrowRight size={14} />
                 </a>
               )}
+              <Link to="/contact?tab=career-advice" className="ldr-hero-highlight-link">
+                <span>Student / Career Advice Form</span>
+                <ArrowRight size={14} />
+              </Link>
               <Link to="/services" className="ldr-hero-highlight-link">
                 <span>Explore All 8 Solutions</span>
                 <ArrowRight size={14} />
@@ -810,15 +825,9 @@ export function HomePage() {
                       </span>
                     </button>
 
-                    <a
-                      href={buildEmployerMailUrl({
-                        companyName: empCompany.trim() || undefined,
-                        contactName: empName.trim() || undefined,
-                        phone: empPhone.trim() || undefined,
-                        city: empCity.trim() || undefined,
-                        sector: empSector || undefined,
-                        headcount: empHeadcount.trim() || undefined,
-                      })}
+                    <button
+                      type="button"
+                      onClick={() => void submitEmployerMandate('email')}
                       className="ldr-pill-btn variant-email is-compact"
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -828,7 +837,7 @@ export function HomePage() {
                       <span className="ldr-pill-circle">
                         <Send size={13} />
                       </span>
-                    </a>
+                    </button>
 
                     <a
                       href={primaryCallHref}

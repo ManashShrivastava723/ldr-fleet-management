@@ -142,6 +142,7 @@ export function AdminStaffManagementPanel({
           manageJobs: true,
           manageNotices: true,
           manageSectors: true,
+          viewWebsiteLeads: true,
           viewPortalLogs: true,
         },
       }));

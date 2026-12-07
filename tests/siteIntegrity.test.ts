@@ -42,6 +42,7 @@ import {
   EMPTY_STAFF_PERMISSIONS,
   FULL_ADMIN_PERMISSIONS,
   canAccessAdminTab,
+  canEditWebsiteLeads,
   hasAdminPermission,
   isMainAdmin,
   listGrantedPermissionLabels,
@@ -49,6 +50,16 @@ import {
   type AdminSession,
   type AdminTab,
 } from '../src/lib/adminPermissions.ts';
+import {
+  DEFAULT_LEAD_FILTERS,
+  buildLeadsCsv,
+  buildUnifiedLeads,
+  computeLeadSummary,
+  filterUnifiedLeads,
+  getDateRangeBounds,
+  getWeekBounds,
+  parseIsoWeekInput,
+} from '../src/components/admin/leadFilters.ts';
 import {
   FIRESTORE_RULES_SNIPPET,
   formatDateTime,
@@ -351,6 +362,7 @@ test('Segregated Main Admin vs Staff Employee permissions enforce least privileg
     'dashboard',
     'jobs',
     'notices',
+    'websiteLeads',
     'hero',
     'contact',
     'branches',
@@ -364,6 +376,7 @@ test('Segregated Main Admin vs Staff Employee permissions enforce least privileg
   ];
 
   assert.equal(isMainAdmin(mainSession), true);
+  assert.equal(canEditWebsiteLeads(mainSession), true);
   for (const t of allTabs) {
     assert.equal(canAccessAdminTab(mainSession, t), true, `Main Admin must access ${t}`);
   }
@@ -380,6 +393,7 @@ test('Segregated Main Admin vs Staff Employee permissions enforce least privileg
       manageJobs: true,
       manageNotices: true,
       manageSectors: true,
+      viewWebsiteLeads: true,
     }),
     loginAtMs: Date.now(),
   };
@@ -389,6 +403,8 @@ test('Segregated Main Admin vs Staff Employee permissions enforce least privileg
   assert.equal(canAccessAdminTab(staffSession, 'jobs'), true);
   assert.equal(canAccessAdminTab(staffSession, 'notices'), true);
   assert.equal(canAccessAdminTab(staffSession, 'sectors'), true);
+  assert.equal(canAccessAdminTab(staffSession, 'websiteLeads'), true);
+  assert.equal(canEditWebsiteLeads(staffSession), false);
   assert.equal(canAccessAdminTab(staffSession, 'contact'), false);
   assert.equal(canAccessAdminTab(staffSession, 'branches'), false);
   assert.equal(canAccessAdminTab(staffSession, 'policies'), false);
@@ -398,13 +414,16 @@ test('Segregated Main Admin vs Staff Employee permissions enforce least privileg
   assert.equal(canAccessAdminTab(staffSession, 'staff'), false);
   assert.equal(canAccessAdminTab(staffSession, 'audit'), false);
   assert.equal(canAccessAdminTab(null, 'dashboard'), false);
+  assert.equal(canEditWebsiteLeads(null), false);
 
   const labels = listGrantedPermissionLabels(staffSession.permissions);
-  assert.deepEqual(labels, ['Job Postings', 'Homepage Notice Board', 'Job Sectors / Industries']);
-  assert.deepEqual(
-    listGrantedPermissionLabels(FULL_ADMIN_PERMISSIONS).length,
-    10,
-  );
+  assert.deepEqual(labels, [
+    'Job Postings',
+    'Homepage Notice Board',
+    'Job Sectors / Industries',
+    'Website Form Leads (View)',
+  ]);
+  assert.equal(listGrantedPermissionLabels(FULL_ADMIN_PERMISSIONS).length, 12);
 });
 
 test('Firebase project config, Vercel SPA rewrite, and Firestore rules/snippets are synchronized', () => {
@@ -504,4 +523,121 @@ test('Admin contact overrides, formatters, and public page isolation contracts p
   assert.ok(aboutPageSrc.includes('settings.showOwnerInfo'));
   assert.ok(aboutPageSrc.includes('Registered Proprietor / Owner Information'));
   assert.ok(aboutPageSrc.includes('DocumentViewerLink'));
+  assert.ok(adminPageSrc.includes('AdminWebsiteLeadsPanel'));
+});
+
+test('Website form leads normalization, date/week filters, CSV export & inquiry form persistence work accurately', () => {
+  // Dec 7, 2026 14:00 local (Monday, ISO week 2026-W50)
+  const monNoon = new Date(2026, 11, 7, 14, 0, 0, 0).getTime();
+  const prevWed = new Date(2026, 11, 2, 11, 30, 0, 0).getTime();
+  const twoWeeksAgo = new Date(2026, 10, 20, 10, 0, 0, 0).getTime();
+
+  const leads = buildUnifiedLeads({
+    applications: [
+      {
+        id: 'app1',
+        userId: null,
+        userEmail: null,
+        email: 'rohit@student.in',
+        candidateName: 'Rohit Student',
+        phone: '9876500001',
+        city: 'Delhi',
+        industry: 'Transportation & Logistics',
+        role: 'Career Advice for Logistics',
+        experience: 'Student / Career Advice',
+        notes: 'Looking for starter opportunities after graduation',
+        channel: 'form',
+        source: 'web-quick-cv-form',
+        jobId: 'DIRECT-CV',
+        status: 'New Form Request',
+        createdAtMs: monNoon,
+      },
+    ],
+    inquiries: [
+      {
+        id: 'inq1',
+        userId: null,
+        inquiryType: 'Student / Career Advice & Guidance',
+        name: 'Ananya Verma',
+        phone: '9876500002',
+        email: 'ananya@example.com',
+        city: 'Manesar',
+        message: 'Need counseling on aviation ground staff eligibility',
+        channel: 'email',
+        source: 'contact-page-inquiry',
+        status: 'New',
+        createdAtMs: prevWed,
+      },
+    ],
+    mandates: [
+      {
+        id: 'man1',
+        userId: null,
+        userEmail: null,
+        companyName: '=LogiCorp India',
+        contactName: 'K. Mehta',
+        phone: '9876500003',
+        city: 'Gurugram',
+        sector: 'Supply Chain',
+        headcount: '25',
+        requirement: 'Need commercial drivers',
+        channel: 'whatsapp',
+        status: 'Contacted',
+        createdAtMs: twoWeeksAgo,
+      },
+    ],
+  });
+
+  assert.equal(leads.length, 3);
+  const summary = computeLeadSummary(leads, monNoon);
+  assert.equal(summary.total, 3);
+  assert.equal(summary.today, 1);
+  assert.equal(summary.thisWeek, 1);
+  assert.equal(summary.studentCareerCount, 2);
+
+  // This week filter returns only Monday item
+  const thisWeekFiltered = filterUnifiedLeads(leads, {
+    ...DEFAULT_LEAD_FILTERS,
+    datePreset: 'this_week',
+    nowMs: monNoon,
+  });
+  assert.deepEqual(thisWeekFiltered.map((l) => l.id), ['app1']);
+
+  // Last week filter returns previous Wednesday inquiry
+  const lastWeekFiltered = filterUnifiedLeads(leads, {
+    ...DEFAULT_LEAD_FILTERS,
+    datePreset: 'last_week',
+    nowMs: monNoon,
+  });
+  assert.deepEqual(lastWeekFiltered.map((l) => l.id), ['inq1']);
+
+  // Specific ISO week 2026-W50 parses cleanly
+  const isoWeekBounds = parseIsoWeekInput('2026-W50');
+  assert.ok(isoWeekBounds !== null);
+  const stdWeekBounds = getWeekBounds(monNoon, 0);
+  assert.equal(isoWeekBounds.startMs, stdWeekBounds.startMs);
+
+  // Custom date range Nov 18 - Nov 25 returns only employer mandate
+  const rangeBounds = getDateRangeBounds({
+    datePreset: 'custom_range',
+    fromDate: '2026-11-18',
+    toDate: '2026-11-25',
+  });
+  assert.ok(rangeBounds.startMs !== null && rangeBounds.endMs !== null);
+  const customRangeFiltered = filterUnifiedLeads(leads, {
+    ...DEFAULT_LEAD_FILTERS,
+    datePreset: 'custom_range',
+    fromDate: '2026-11-18',
+    toDate: '2026-11-25',
+  });
+  assert.deepEqual(customRangeFiltered.map((l) => l.id), ['man1']);
+
+  // CSV formula-injection neutralization check
+  const csv = buildLeadsCsv(leads);
+  assert.ok(csv.includes("'=LogiCorp India"));
+
+  // ContactPage & Employer forms must persist across channels (not skip Email)
+  const contactSrc = fs.readFileSync(new URL('../src/pages/ContactPage.tsx', import.meta.url), 'utf8');
+  assert.ok(contactSrc.includes("submitInquiry('email')"));
+  assert.ok(contactSrc.includes("submitInquiry('form')"));
 });

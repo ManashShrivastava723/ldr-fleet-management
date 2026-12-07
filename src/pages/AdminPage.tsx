@@ -12,6 +12,7 @@ import {
   EyeOff,
   FileBadge2,
   Image as ImageIcon,
+  Inbox,
   Layers,
   LayoutDashboard,
   Lock,
@@ -41,10 +42,8 @@ import { AdminLegalDocsPanel } from '../components/admin/AdminLegalDocsPanel';
 import { AdminPoliciesPanel } from '../components/admin/AdminPoliciesPanel';
 import { AdminPortalLogsPanel } from '../components/admin/AdminPortalLogsPanel';
 import { AdminAlert } from '../components/admin/AdminShared';
-import {
-  AdminAuditLogsPanel,
-  AdminStaffManagementPanel,
-} from '../components/admin/AdminStaffAndAuditPanel';
+import { AdminAuditLogsPanel, AdminStaffManagementPanel } from '../components/admin/AdminStaffAndAuditPanel';
+import { AdminWebsiteLeadsPanel } from '../components/admin/AdminWebsiteLeadsPanel';
 import { SITE_CONFIG, isOwnerPhoneNumber, stripOwnerNumberFromText } from '../data/siteConfig';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import {
@@ -65,6 +64,7 @@ import {
   deleteNotice,
   fetchBranchesState,
   fetchHeroSlidesState,
+  fetchAllPortalLeads,
   fetchJobPostings,
   fetchJobSectorsState,
   fetchLegalDocsState,
@@ -507,6 +507,12 @@ export function AdminPage() {
         group: 'core',
       },
       {
+        key: 'websiteLeads',
+        label: 'Website Form Leads',
+        icon: <Inbox size={17} />,
+        group: 'core',
+      },
+      {
         key: 'hero',
         label: 'Hero & Site Photos',
         icon: <ImageIcon size={17} />,
@@ -705,6 +711,9 @@ export function AdminPage() {
         {tab === 'notices' && canAccessAdminTab(session, 'notices') && (
           <NoticesPanel session={session} />
         )}
+        {tab === 'websiteLeads' && canAccessAdminTab(session, 'websiteLeads') && (
+          <AdminWebsiteLeadsPanel session={session} onNavigate={setTab} />
+        )}
         {tab === 'hero' && canAccessAdminTab(session, 'hero') && (
           <HeroSlidesPanel session={session} />
         )}
@@ -762,6 +771,7 @@ function DashboardPanel({
   const [legalDocsCount, setLegalDocsCount] = useState(DEFAULT_LEGAL_DOCUMENTS.length);
   const [policiesCount, setPoliciesCount] = useState(DEFAULT_MANAGED_POLICIES.length);
   const [portalCounters, setPortalCounters] = useState<PortalLoginCounters>(EMPTY_PORTAL_COUNTERS);
+  const [leadsCount, setLeadsCount] = useState(0);
   const [portalEventFallback, setPortalEventFallback] = useState({
     employeeLogins: 0,
     employerLogins: 0,
@@ -774,6 +784,7 @@ function DashboardPanel({
 
   const mainAdminActive = isMainAdmin(session);
   const canViewPortalStats = canAccessAdminTab(session, 'portalLogs');
+  const canViewWebsiteLeads = canAccessAdminTab(session, 'websiteLeads');
   const canCustomizeDashboard = canAccessAdminTab(session, 'dashboardControl');
 
   useEffect(() => {
@@ -826,6 +837,12 @@ function DashboardPanel({
       }
     });
 
+    if (canViewWebsiteLeads) {
+      void fetchAllPortalLeads().then(({ applications, mandates, inquiries }) => {
+        setLeadsCount(applications.length + mandates.length + inquiries.length);
+      });
+    }
+
     if (canViewPortalStats) {
       void fetchPortalLoginAnalytics().then(({ counters, events }) => {
         setPortalCounters(counters);
@@ -849,7 +866,7 @@ function DashboardPanel({
         });
       });
     }
-  }, [canViewPortalStats, mainAdminActive]);
+  }, [canViewPortalStats, canViewWebsiteLeads, mainAdminActive]);
 
   async function handleHideCard(cardKey: string, label: string) {
     if (!canCustomizeDashboard) return;
@@ -900,6 +917,13 @@ function DashboardPanel({
       icon: <Megaphone size={26} color="#D4AF4A" />,
       value: String(noticesCount),
       label: 'Active Homepage Notices',
+    },
+    {
+      key: 'websiteLeads',
+      tab: 'websiteLeads',
+      icon: <Inbox size={26} color="#D8B4FE" />,
+      value: String(leadsCount),
+      label: 'Website Form Leads & Requests',
     },
     {
       key: 'hero',
@@ -1187,6 +1211,16 @@ function DashboardPanel({
               >
                 <Megaphone size={14} />
                 <span>Post Homepage Notice</span>
+              </button>
+            )}
+            {canAccessAdminTab(session, 'websiteLeads') && (
+              <button
+                type="button"
+                className="ldr-pill-btn variant-gold is-compact"
+                onClick={() => onNavigate('websiteLeads')}
+              >
+                <Inbox size={14} />
+                <span>View Website Form Leads ({leadsCount})</span>
               </button>
             )}
             {canAccessAdminTab(session, 'hero') && (

@@ -2525,6 +2525,12 @@ textarea {
   border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
+.admin-badge.is-career {
+  background: rgba(168, 85, 247, 0.2);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.42);
+}
+
 .admin-mobile-topbar {
   display: none;
 }

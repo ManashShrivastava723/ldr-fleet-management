@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Building2,
+  ClipboardCheck,
   Clock,
   ExternalLink,
   Globe,
@@ -34,15 +35,25 @@ import { saveContactInquiry } from '../lib/ldrBackend';
 export function ContactPage() {
   const [searchParams] = useSearchParams();
   const initialCity = searchParams.get('city') ?? '';
+  const initialTabParam = searchParams.get('tab') ?? '';
+  const isCareerAdviceDefault = initialTabParam === 'career-advice' || initialTabParam === 'inquiry';
   const { settings, media, branches, legalDocs, phones, whatsappLines, buildRawWhatsAppUrl } =
     useSiteSettings();
 
-  const [activeTab, setActiveTab] = useState<'candidate' | 'general'>('candidate');
+  const [activeTab, setActiveTab] = useState<'candidate' | 'general'>(
+    isCareerAdviceDefault ? 'general' : 'candidate',
+  );
   const [selectedBranchId, setSelectedBranchId] = useState<string>('');
 
   const [inqName, setInqName] = useState('');
   const [inqPhone, setInqPhone] = useState('');
-  const [inqType, setInqType] = useState('Employer Requirement');
+  const [inqEmail, setInqEmail] = useState('');
+  const [inqCity, setInqCity] = useState(initialCity);
+  const [inqType, setInqType] = useState(
+    initialTabParam === 'career-advice'
+      ? 'Student / Career Advice & Guidance'
+      : 'Student / Career Advice & Guidance',
+  );
   const [inqMessage, setInqMessage] = useState('');
   const [inqError, setInqError] = useState('');
   const [waPreviewUrl, setWaPreviewUrl] = useState('');
@@ -56,6 +67,8 @@ export function ContactPage() {
       `Inquiry Type: ${inqType}`,
       `Name / Organization: ${inqName.trim() || '-'}`,
       `Phone: ${inqPhone.trim() || '-'}`,
+      ...(inqEmail.trim() ? [`Email: ${inqEmail.trim()}`] : []),
+      ...(inqCity.trim() ? [`City: ${inqCity.trim()}`] : []),
       `Message: ${inqMessage.trim() || '-'}`,
     ].join('\n');
     return `mailto:${settings.email}?subject=${encodeURIComponent(
@@ -63,46 +76,68 @@ export function ContactPage() {
     )}&body=${encodeURIComponent(body)}`;
   }
 
-  function handleGeneralInquiry(e: FormEvent) {
-    e.preventDefault();
+  function validateInquiryForm(): boolean {
     setInqError('');
     setInqSavedNote('');
-
     if (!isNonBlank(inqName, 2)) {
       setInqError('Please enter your name or company name.');
-      return;
+      return false;
     }
     if (!hasValidPhoneDigits(inqPhone)) {
       setInqError('Please enter a valid 10-digit phone or WhatsApp number.');
-      return;
+      return false;
     }
     if (!isNonBlank(inqMessage, 4)) {
-      setInqError('Please describe your requirement or message.');
-      return;
+      setInqError('Please describe your career advice question, requirement, or message.');
+      return false;
     }
+    return true;
+  }
+
+  async function submitInquiry(channel: 'whatsapp' | 'email' | 'form') {
+    if (!validateInquiryForm()) return;
 
     const text = [
       'Hello LDR Fleet Management Team,',
       `Inquiry Type: ${inqType}`,
       `Name: ${inqName.trim()}`,
       `Phone: ${inqPhone.trim()}`,
+      ...(inqEmail.trim() ? [`Email: ${inqEmail.trim()}`] : []),
+      ...(inqCity.trim() ? [`City: ${inqCity.trim()}`] : []),
       `Message: ${inqMessage.trim()}`,
     ].join('\n');
     const url = buildRawWhatsAppUrl(text);
+    const mailUrl = buildInquiryMailto();
     setWaPreviewUrl(url);
-    setMailtoPreviewUrl(buildInquiryMailto());
-    window.open(url, '_blank', 'noopener,noreferrer');
+    setMailtoPreviewUrl(mailUrl);
 
-    void saveContactInquiry({
+    if (channel === 'whatsapp') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    const res = await saveContactInquiry({
       inquiryType: inqType,
       name: inqName.trim(),
       phone: inqPhone.trim(),
+      email: inqEmail.trim() || undefined,
+      city: inqCity.trim() || undefined,
       message: inqMessage.trim(),
-    }).then((res) => {
-      if (res.saved) {
-        setInqSavedNote('Inquiry logged in LDR Firebase portal.');
-      }
+      channel,
+      source: 'contact-page-inquiry',
     });
+
+    if (res.saved) {
+      setInqSavedNote('Request submitted & visible in LDR Admin Website Form Leads!');
+    }
+
+    if (channel === 'email') {
+      window.location.href = mailUrl;
+    }
+  }
+
+  function handleGeneralInquiry(e: FormEvent) {
+    e.preventDefault();
+    void submitInquiry('whatsapp');
   }
 
   const activeBranch =
@@ -347,7 +382,7 @@ export function ContactPage() {
                     gap: 8,
                   }}
                 >
-                  <Building2 size={16} /> Employer / General Inquiry
+                  <Building2 size={16} /> Career Advice / General Inquiry
                 </button>
               </div>
 
@@ -360,11 +395,10 @@ export function ContactPage() {
                 >
                   <div>
                     <h3 style={{ fontSize: 24, marginBottom: 6 }}>
-                      Connect via WhatsApp, Email or Call
+                      Student Career Advice, Inquiry &amp; Employer Form
                     </h3>
                     <p style={{ fontSize: 14.5, marginBottom: 0 }}>
-                      Submit your hiring requirement or general message to open
-                      an immediate structured conversation with our desk.
+                      Submit your career guidance request, student inquiry, or staffing requirement directly to our desk or connect via WhatsApp/Email.
                     </p>
                   </div>
 
@@ -378,6 +412,12 @@ export function ContactPage() {
                       value={inqType}
                       onChange={(e) => setInqType(e.target.value)}
                     >
+                      <option value="Student / Career Advice & Guidance">
+                        Student / Career Advice &amp; Guidance
+                      </option>
+                      <option value="Job Seeker Career Counseling">
+                        Job Seeker Career Counseling
+                      </option>
                       <option value="Employer Requirement">Employer Workforce Requirement</option>
                       <option value="Bulk Manpower Inquiry">Bulk Manpower Deployment</option>
                       <option value="Parking & Mobility Services">Parking Management &amp; Fleet Mobility</option>
@@ -401,31 +441,60 @@ export function ContactPage() {
                     />
                   </div>
 
+                  <div className="ldr-form-row-2">
+                    <div>
+                      <label className="ldr-label" htmlFor="inq-phone">
+                        Phone / WhatsApp Number *
+                      </label>
+                      <input
+                        id="inq-phone"
+                        type="tel"
+                        required
+                        className="ldr-input"
+                        placeholder="10-digit contact number"
+                        value={inqPhone}
+                        onChange={(e) => setInqPhone(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="ldr-label" htmlFor="inq-city">
+                        City / Location (Optional)
+                      </label>
+                      <input
+                        id="inq-city"
+                        type="text"
+                        className="ldr-input"
+                        placeholder="e.g., Delhi, Manesar, Noida"
+                        value={inqCity}
+                        onChange={(e) => setInqCity(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="ldr-label" htmlFor="inq-phone">
-                      Phone / WhatsApp Number *
+                    <label className="ldr-label" htmlFor="inq-email">
+                      Email Address (Optional)
                     </label>
                     <input
-                      id="inq-phone"
-                      type="tel"
-                      required
+                      id="inq-email"
+                      type="email"
                       className="ldr-input"
-                      placeholder="10-digit contact number"
-                      value={inqPhone}
-                      onChange={(e) => setInqPhone(e.target.value)}
+                      placeholder="yourname@email.com"
+                      value={inqEmail}
+                      onChange={(e) => setInqEmail(e.target.value)}
                     />
                   </div>
 
                   <div>
                     <label className="ldr-label" htmlFor="inq-msg">
-                      Requirement or Message *
+                      Career Question, Requirement or Message *
                     </label>
                     <textarea
                       id="inq-msg"
                       rows={4}
                       required
                       className="ldr-textarea"
-                      placeholder="Share roles, city, headcount, or query details..."
+                      placeholder="Share qualification, career advice question, role, city, or requirement details..."
                       value={inqMessage}
                       onChange={(e) => setInqMessage(e.target.value)}
                     />
@@ -457,7 +526,11 @@ export function ContactPage() {
                         <MessageCircle size={17} />
                       </span>
                     </button>
-                    <a href={buildInquiryMailto()} className="ldr-pill-btn variant-email is-compact">
+                    <button
+                      type="button"
+                      onClick={() => void submitInquiry('email')}
+                      className="ldr-pill-btn variant-email is-compact"
+                    >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                         <Mail size={14} />
                         <span>Send via Email</span>
@@ -465,7 +538,17 @@ export function ContactPage() {
                       <span className="ldr-pill-circle">
                         <Send size={13} />
                       </span>
-                    </a>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void submitInquiry('form')}
+                      className="ldr-pill-btn variant-gold is-compact"
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <ClipboardCheck size={14} />
+                        <span>Submit Request</span>
+                      </span>
+                    </button>
                     <CallNowButton compact={true} />
                   </div>
 

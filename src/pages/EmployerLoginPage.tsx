@@ -182,8 +182,7 @@ export function EmployerLoginPage() {
     }
   }
 
-  function handleEmployerOnboard(e: FormEvent) {
-    e.preventDefault();
+  async function submitEmployerMandateForm(channel: 'whatsapp' | 'email') {
     setOnboardError('');
     setMandateSavedNote('');
 
@@ -209,22 +208,35 @@ export function EmployerLoginPage() {
       contactName: hrName.trim(),
       phone: hrPhone.trim(),
       city: location.trim(),
+      email: user?.email || email.trim() || undefined,
       sector: sector || undefined,
       requirement: details.trim() || undefined,
+      source: `employer-portal-${channel}`,
     };
 
     const url = buildEmployerWaUrl(mandateInput);
     const mailUrl = buildEmployerMailUrl(mandateInput);
     setEmpWaHref(url);
     setEmpMailHref(mailUrl);
-    window.open(url, '_blank', 'noopener,noreferrer');
 
-    void saveEmployerMandate(mandateInput).then((res) => {
-      if (res.saved) {
-        setMandateSavedNote('Mandate saved to Firebase Employer Desk.');
-        if (user) void loadEmployerData();
-      }
-    });
+    if (channel === 'whatsapp') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    const res = await saveEmployerMandate(mandateInput, channel);
+    if (res.saved) {
+      setMandateSavedNote('Mandate saved to Firebase Employer Desk & Admin Leads.');
+      if (user) void loadEmployerData();
+    }
+
+    if (channel === 'email') {
+      window.location.href = mailUrl;
+    }
+  }
+
+  function handleEmployerOnboard(e: FormEvent) {
+    e.preventDefault();
+    void submitEmployerMandateForm('whatsapp');
   }
 
   const resetPinHref = buildRawWhatsAppUrl(
@@ -866,15 +878,9 @@ export function EmployerLoginPage() {
                       <MessageCircle size={16} />
                     </span>
                   </button>
-                  <a
-                    href={buildEmployerMailUrl({
-                      companyName: orgName.trim() || undefined,
-                      contactName: hrName.trim() || undefined,
-                      phone: hrPhone.trim() || undefined,
-                      city: location.trim() || undefined,
-                      sector: sector || undefined,
-                      requirement: details.trim() || undefined,
-                    })}
+                  <button
+                    type="button"
+                    onClick={() => void submitEmployerMandateForm('email')}
                     className="ldr-pill-btn variant-email is-compact"
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -884,7 +890,7 @@ export function EmployerLoginPage() {
                     <span className="ldr-pill-circle">
                       <Send size={13} />
                     </span>
-                  </a>
+                  </button>
                   <WhatsAppDirectButton
                     compact={true}
                     variant="gold"

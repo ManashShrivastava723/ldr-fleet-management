@@ -47,6 +47,7 @@ const DASHBOARD_CARDS: { key: string; label: string }[] = [
   { key: 'policies', label: 'Policies & Rules Card' },
   { key: 'employeeLogins', label: 'Employee Portal Logins Card' },
   { key: 'employerLogins', label: 'Employer Portal Logins Card' },
+  { key: 'websiteLeads', label: 'Website Form Leads Card' },
   { key: 'contact', label: 'Contact Info Summary Card' },
   { key: 'quickActions', label: 'Quick Actions Panel' },
 ];
